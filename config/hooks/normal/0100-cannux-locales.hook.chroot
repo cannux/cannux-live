@@ -1,0 +1,7 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Generate the Canadian English and French locales. English stays the default until the
+# installer lets people choose; French is ready to select.
+set -e
+sed -i -e 's/^# *\(en_CA.UTF-8 UTF-8\)/\1/' -e 's/^# *\(fr_CA.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+locale-gen

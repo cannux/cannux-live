@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Builds the Cannux test image. All build logic lives here and in scripts/, so CI only calls make:
+# the same commands work on any CI system or on a Debian 13 machine (as root).
+#
+#   make build      build the ISO (needs root, live-build, and network access to Debian mirrors)
+#   make test       boot the ISO in QEMU and wait for the system to come up
+#   make sbom       write the software bill of materials for the ISO
+#   make checksums  write SHA256SUMS for the ISO and SBOM
+#   make clean      remove build output
+
+CANNUX_VERSION ?= 0.0-dev
+# Pin the build time to the last commit, so two builds of the same commit can match bit for bit.
+SOURCE_DATE_EPOCH ?= $(shell git log -1 --format=%ct 2>/dev/null || date +%s)
+export CANNUX_VERSION SOURCE_DATE_EPOCH
+
+ISO   = cannux-$(CANNUX_VERSION)-amd64.hybrid.iso
+SBOM  = cannux-$(CANNUX_VERSION)-amd64.sbom.cdx.json
+
+.PHONY: all config build test sbom checksums clean
+
+all: build sbom checksums
+
+config:
+	lb config
+
+build: config
+	lb build
+	@test -f $(ISO) || { echo "error: $(ISO) was not produced; see build.log" >&2; exit 1; }
+	@ls -l $(ISO)
+
+test:
+	scripts/boot-test.sh $(ISO)
+
+# live-build writes the installed-package list next to the ISO.
+PACKAGES = $(firstword $(wildcard cannux-$(CANNUX_VERSION)-amd64*.packages))
+
+sbom:
+	@test -n "$(PACKAGES)" || { echo "error: no .packages file next to the ISO; build first" >&2; exit 1; }
+	python3 scripts/sbom.py --packages $(PACKAGES) \
+	  --version $(CANNUX_VERSION) --iso $(ISO) --out $(SBOM)
+
+checksums:
+	sha256sum $(ISO) $(SBOM) > SHA256SUMS
+	cat SHA256SUMS
+
+clean:
+	lb clean
+	rm -f SHA256SUMS *.sbom.cdx.json

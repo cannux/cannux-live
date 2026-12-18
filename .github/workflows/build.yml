@@ -1,0 +1,72 @@
+# Builds the Cannux test image on every push and pull request, boots it in QEMU, and publishes
+# the ISO, its software bill of materials (SBOM) and checksums as downloadable artifacts.
+#
+# Test images are NOT signed: release signing never happens on GitHub-hosted runners.
+# All build logic is in the Makefile and scripts/; this file only calls them.
+name: Build ISO
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    container:
+      image: debian:trixie
+      # live-build needs root, loop devices and mounts; QEMU uses /dev/kvm when the runner has it.
+      options: --privileged
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            live-build xorriso qemu-system-x86 python3 make git ca-certificates
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Set the version
+        run: echo "CANNUX_VERSION=0.0-dev+git$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: make build
+
+      - name: SBOM and checksums
+        run: make sbom checksums
+
+      - name: Boot test
+        run: make test
+
+      - name: Upload the image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: cannux-${{ env.CANNUX_VERSION }}-amd64
+          path: |
+            *.hybrid.iso
+            *.sbom.cdx.json
+            SHA256SUMS
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: logs-${{ github.run_id }}
+          path: |
+            build.log
+            boot.log
+            *.packages
+          retention-days: 14
+          if-no-files-found: ignore

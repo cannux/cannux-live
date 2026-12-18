@@ -1,0 +1,29 @@
+# Packages installed in the Cannux test image (live system, no desktop yet).
+# The desktop and its packages are added after decision 0002.
+
+# Live system
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+
+# Base tools
+sudo
+less
+nano
+ca-certificates
+curl
+openssh-client
+pciutils
+usbutils
+
+# English and French
+locales
+console-setup
+keyboard-configuration
+manpages
+manpages-fr
+
+# Debian kernel and firmware for common hardware
+linux-image-amd64
+firmware-linux-free

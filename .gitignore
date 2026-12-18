@@ -1,0 +1,19 @@
+# live-build working directories and output
+.build/
+cache/
+chroot/
+binary/
+config/binary
+config/bootstrap
+config/chroot
+config/common
+config/source
+*.iso
+*.packages
+*.contents
+*.files
+*.zsync
+*.sbom.cdx.json
+SHA256SUMS
+build.log
+boot.log

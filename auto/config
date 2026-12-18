@@ -1,0 +1,37 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# live-build configuration for the Cannux test image. Run through `make config` or `make build`,
+# never directly: the Makefile sets the variables below.
+#
+# Debian 13 "trixie", amd64, live system only for now. The installer (Calamares) is added once
+# the default desktop is chosen (decision 0002).
+set -e
+
+: "${CANNUX_VERSION:=0.0-dev}"
+: "${DEBIAN_MIRROR:=http://deb.debian.org/debian/}"
+: "${DEBIAN_SECURITY_MIRROR:=http://security.debian.org/debian-security/}"
+
+lb config noauto \
+  --mode debian \
+  --distribution trixie \
+  --architecture amd64 \
+  --archive-areas "main non-free-firmware" \
+  --mirror-bootstrap "$DEBIAN_MIRROR" \
+  --mirror-chroot "$DEBIAN_MIRROR" \
+  --mirror-binary "$DEBIAN_MIRROR" \
+  --mirror-chroot-security "$DEBIAN_SECURITY_MIRROR" \
+  --mirror-binary-security "$DEBIAN_SECURITY_MIRROR" \
+  --security true \
+  --updates true \
+  --apt-recommends false \
+  --binary-image iso-hybrid \
+  --bootloaders "syslinux,grub-efi" \
+  --debian-installer none \
+  --memtest none \
+  --firmware-binary false \
+  --iso-application "Cannux" \
+  --iso-publisher "Cannux project; https://cannux.ca" \
+  --iso-volume "CANNUX ${CANNUX_VERSION}" \
+  --image-name "cannux-${CANNUX_VERSION}" \
+  --bootappend-live "boot=live components hostname=cannux username=cannux locales=en_CA.UTF-8 keyboard-layouts=us console=tty0 console=ttyS0,115200n8" \
+  "${@}"

@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Enable the boot check that CI uses to tell that the image reached a working system.
+set -e
+systemctl enable cannux-boot-check.service

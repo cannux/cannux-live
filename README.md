@@ -13,7 +13,7 @@
   <a href="https://cannux.ca/fr/">Français</a>
 </p>
 
-> **Status: not started.** This repository is part of the [Cannux launch plan](https://github.com/cannux/cannux). Nothing here is ready to use yet.
+> **Status: test images.** Every push builds an unsigned Debian 13 test image and boot-tests it. There's no desktop or installer yet, and test images are not for everyday use.
 
 ## What it is
 
@@ -23,7 +23,43 @@ All build logic lives in plain scripts. The CI workflow files only call them, so
 
 ## Using it
 
-Planned for Phase 7. The first release will be the Cannux 0.1 Tech Preview.
+### Download a test image
+
+Open the latest successful [**Build ISO** run](https://github.com/cannux/cannux-live/actions/workflows/build.yml) and download the `cannux-…-amd64` artifact. It contains the ISO, its software bill of materials (`.sbom.cdx.json`, CycloneDX) and `SHA256SUMS`. Artifacts are kept for 14 days.
+
+Try it in a virtual machine, or write it to a USB stick. It boots to a text console in English (French locale available), as user `cannux`.
+
+**What test images are, and aren't:**
+
+- **Not signed.** Release signing never happens on GitHub-hosted runners. Check downloads against `SHA256SUMS` from the same run.
+- **No desktop or installer yet.** They come once the default desktop is chosen (decision 0002).
+- **Identified as Debian.** The system reports itself as Debian until the `cannux-base-files` package is ready, because Cannux changes its identity through packages, never by overwriting files in the image.
+
+### Build it yourself
+
+On Debian 13, as root:
+
+```sh
+apt install live-build xorriso qemu-system-x86 python3 make git
+make build CANNUX_VERSION=0.0-dev   # about 10 to 20 minutes
+make sbom checksums
+make test                           # boots the ISO in QEMU
+```
+
+| File | What it does |
+| --- | --- |
+| `auto/config` | The live-build configuration: Debian 13, amd64, packages from `deb.debian.org` |
+| `config/package-lists/` | The packages in the image |
+| `config/hooks/` | Small setup steps run inside the image (locales, the boot check) |
+| `Makefile` | Every build step; CI only calls `make` |
+| `scripts/boot-test.sh` | Boots the ISO in QEMU and waits for the system to report it's up |
+| `scripts/sbom.py` | Writes the CycloneDX SBOM from the image's package list |
+| `scripts/reproducibility-check.sh` | Builds twice and checks both ISOs are identical |
+
+### Checks
+
+- **Build ISO** runs on every push and pull request: build, SBOM, checksums, then a QEMU boot test. The boot test starts the image's own kernel and initrd directly with a serial console, and passes when the system writes `CANNUX-BOOT-OK` once fully started. It does not yet test the boot menu.
+- **Reproducibility** runs weekly and on demand: two clean builds of the same commit, compared byte for byte. Builds fetch packages from the live Debian mirror, so the two builds run back to back.
 
 ## Contributing
 
@@ -42,7 +78,7 @@ Contributions are welcome. Please read the [contributing guide](https://github.c
 
 **cannux-live** : Configuration live-build de l'image ISO d'installation de Cannux, compilée et testée publiquement.
 
-> **État : pas encore commencé.** Ce dépôt fait partie du [plan de lancement de Cannux](https://github.com/cannux/cannux). Rien n'est encore prêt à utiliser.
+> **État : images de test.** Chaque envoi produit une image de test Debian 13 non signée, puis la teste au démarrage. Il n'y a pas encore de bureau ni d'installateur, et les images de test ne sont pas destinées à un usage courant.
 
 #### Description
 
@@ -52,7 +88,24 @@ Toute la logique de compilation se trouve dans des scripts simples. Les fichiers
 
 #### Utilisation
 
-Prévu à la phase 7. La première version sera l'aperçu technique Cannux 0.1.
+Ouvrez la plus récente exécution réussie de [**Build ISO**](https://github.com/cannux/cannux-live/actions/workflows/build.yml) et téléchargez l'artefact `cannux-…-amd64`. Il contient l'image ISO, sa nomenclature logicielle (`.sbom.cdx.json`, CycloneDX) et `SHA256SUMS`. Les artefacts sont conservés 14 jours. L'image démarre sur une console texte en anglais (la langue française est disponible), avec l'utilisateur `cannux`.
+
+**Ce que sont les images de test, et ce qu'elles ne sont pas :**
+
+- **Non signées.** La signature des versions n'a jamais lieu sur des exécuteurs hébergés par GitHub. Vérifiez les téléchargements avec le fichier `SHA256SUMS` de la même exécution.
+- **Pas encore de bureau ni d'installateur.** Ils viendront une fois le bureau par défaut choisi (décision 0002).
+- **Identifiées comme Debian.** Le système se présente comme Debian jusqu'à ce que le paquet `cannux-base-files` soit prêt, car Cannux change son identité au moyen de paquets, jamais en écrasant des fichiers dans l'image.
+
+Pour compiler vous-même, sous Debian 13, en tant que root :
+
+```sh
+apt install live-build xorriso qemu-system-x86 python3 make git
+make build CANNUX_VERSION=0.0-dev   # de 10 à 20 minutes environ
+make sbom checksums
+make test                           # démarre l'image dans QEMU
+```
+
+**Vérifications :** le flux **Build ISO** s'exécute à chaque envoi et demande de tirage : compilation, nomenclature, sommes de contrôle, puis test de démarrage dans QEMU. Le flux **Reproducibility** s'exécute chaque semaine et sur demande : deux compilations propres du même commit, comparées octet par octet.
 
 #### Contribuer
 
