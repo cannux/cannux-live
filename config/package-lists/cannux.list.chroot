@@ -5,6 +5,9 @@
 live-boot
 live-config
 live-config-systemd
+# Creates the live user. live-config only recommends it, and this image doesn't install
+# recommends, so without it there is no user and autologin fails.
+user-setup
 systemd-sysv
 
 # Base tools

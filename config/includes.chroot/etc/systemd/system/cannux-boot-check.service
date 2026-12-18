@@ -1,5 +1,5 @@
-# Writes a fixed line to the serial console once the system has fully started.
-# scripts/boot-test.sh waits for this line to decide that the image boots.
+# Once the system has fully started, checks that the live user can log in and writes the result
+# to the serial console. scripts/boot-test.sh waits for that line.
 [Unit]
 Description=Cannux boot check for automated tests
 After=multi-user.target
@@ -7,7 +7,7 @@ ConditionPathExists=/dev/ttyS0
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'echo "CANNUX-BOOT-OK $(uname -r) $(systemctl is-system-running)" > /dev/ttyS0'
+ExecStart=/usr/lib/cannux/boot-check
 
 [Install]
 WantedBy=multi-user.target

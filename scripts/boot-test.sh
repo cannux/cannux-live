@@ -5,7 +5,8 @@
 # The kernel and initrd are taken from the ISO and booted directly, with the serial console
 # on, so the test sees every boot message without depending on the boot menu. The rest of the
 # system (the squashfs root, live-boot, systemd) is loaded from the ISO as on real hardware.
-# Success is the line "CANNUX-BOOT-OK" that cannux-boot-check.service writes to the serial port.
+# Success is the line "CANNUX-BOOT-OK" that cannux-boot-check.service writes to the serial port
+# after checking that the live user can log in; "CANNUX-BOOT-FAIL <reason>" fails at once.
 #
 # Usage: scripts/boot-test.sh <image.iso> [timeout-seconds]
 set -eu
@@ -46,6 +47,10 @@ qpid=$!
 echo "Booting $iso (timeout ${timeout}s)..."
 elapsed=0
 while [ "$elapsed" -lt "$timeout" ]; do
+    if grep -q "CANNUX-BOOT-FAIL" "$log"; then
+        echo "FAIL: $(grep -m1 'CANNUX-BOOT-FAIL' "$log" | tr -d '\r')" >&2
+        exit 1
+    fi
     if grep -q "CANNUX-BOOT-OK" "$log"; then
         echo "PASS: $(grep -m1 'CANNUX-BOOT-OK' "$log" | tr -d '\r')"
         echo "Booted in about ${elapsed}s. Full console log: $log"

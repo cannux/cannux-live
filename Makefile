@@ -24,7 +24,7 @@ config:
 	@# live-build silently ignores auto/* scripts that aren't executable and falls back to its
 	@# defaults (Debian testing), so restore the bits (checkouts on Windows often lose them)
 	@# and refuse to build if the Cannux configuration didn't take effect.
-	chmod +x auto/config auto/build auto/clean config/hooks/normal/*.hook.chroot scripts/*.sh scripts/*.py
+	chmod +x auto/config auto/build auto/clean config/hooks/normal/*.hook.chroot scripts/*.sh scripts/*.py config/includes.chroot/usr/lib/cannux/boot-check
 	lb config
 	@grep -Eq '^LB_DISTRIBUTION(_CHROOT)?="trixie"' config/bootstrap || { echo "error: lb config did not apply auto/config (distribution is not trixie)" >&2; exit 1; }
 

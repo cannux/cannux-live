@@ -1,0 +1,20 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Run by cannux-boot-check.service once the system has started. Writes one line to the serial
+# console for scripts/boot-test.sh: CANNUX-BOOT-OK if the live user can log in, otherwise
+# CANNUX-BOOT-FAIL with the reason.
+user=cannux
+out=/dev/ttyS0
+state=$(systemctl is-system-running 2>/dev/null)
+
+fail() {
+    echo "CANNUX-BOOT-FAIL $*" > "$out"
+    exit 1
+}
+
+getent passwd "$user" >/dev/null || fail "user $user does not exist"
+# su runs the same PAM account checks as a login, so an unusable account fails here.
+su -s /bin/sh -c true "$user" </dev/null >/dev/null 2>&1 || fail "user $user cannot log in (PAM)"
+id -nG "$user" | tr ' ' '\n' | grep -qx sudo || fail "user $user is not in the sudo group"
+
+echo "CANNUX-BOOT-OK $(uname -r) $state" > "$out"
