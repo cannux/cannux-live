@@ -21,7 +21,12 @@ SBOM  = cannux-$(CANNUX_VERSION)-amd64.sbom.cdx.json
 all: build sbom checksums
 
 config:
+	@# live-build silently ignores auto/* scripts that aren't executable and falls back to its
+	@# defaults (Debian testing), so restore the bits (checkouts on Windows often lose them)
+	@# and refuse to build if the Cannux configuration didn't take effect.
+	chmod +x auto/config auto/build auto/clean config/hooks/normal/*.hook.chroot scripts/*.sh scripts/*.py
 	lb config
+	@grep -Eq '^LB_DISTRIBUTION(_CHROOT)?="trixie"' config/bootstrap || { echo "error: lb config did not apply auto/config (distribution is not trixie)" >&2; exit 1; }
 
 build: config
 	lb build
@@ -29,7 +34,7 @@ build: config
 	@ls -l $(ISO)
 
 test:
-	scripts/boot-test.sh $(ISO)
+	sh scripts/boot-test.sh $(ISO)
 
 # live-build writes the installed-package list next to the ISO.
 PACKAGES = $(firstword $(wildcard cannux-$(CANNUX_VERSION)-amd64*.packages))

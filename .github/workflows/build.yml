@@ -27,8 +27,8 @@ jobs:
       # live-build needs root, loop devices and mounts; QEMU uses /dev/kvm when the runner has it.
       options: --privileged
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
+      # Git must be installed before checkout: without it, actions/checkout downloads a plain
+      # archive with no .git folder, so the version and build timestamp can't come from the commit.
       - name: Install build tools
         run: |
           apt-get update
@@ -36,8 +36,12 @@ jobs:
             live-build xorriso qemu-system-x86 python3 make git ca-certificates
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
       - name: Set the version
-        run: echo "CANNUX_VERSION=0.0-dev+git$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+        run: |
+          hash=$(git rev-parse --short=7 HEAD)
+          echo "CANNUX_VERSION=0.0-dev+git${hash}" >> "$GITHUB_ENV"
 
       - name: Build
         run: make build
