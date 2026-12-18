@@ -22,7 +22,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            live-build xorriso python3 make git ca-certificates diffoscope-minimal
+            live-build xorriso squashfs-tools python3 make git ca-certificates diffoscope-minimal
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       # After the tools: checkout needs git to keep the .git folder that git archive uses.
@@ -38,6 +38,9 @@ jobs:
           name: reproducibility-report-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/repro/diffoscope.txt
+            ${{ runner.temp }}/repro/changed
+            ${{ runner.temp }}/repro/meta1
+            ${{ runner.temp }}/repro/meta2
             ${{ runner.temp }}/repro/build1/build.log
             ${{ runner.temp }}/repro/build2/build.log
           if-no-files-found: ignore
