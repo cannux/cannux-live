@@ -9,6 +9,10 @@ live-config-systemd
 # recommends, so without it there is no user and autologin fails.
 user-setup
 systemd-sysv
+# The system message bus and login sessions. systemd only recommends them, so without them
+# commands such as localectl, timedatectl and systemctl fail for normal users.
+dbus
+libpam-systemd
 
 # Base tools
 sudo

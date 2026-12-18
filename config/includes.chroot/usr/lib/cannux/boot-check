@@ -13,6 +13,8 @@ fail() {
 }
 
 getent passwd "$user" >/dev/null || fail "user $user does not exist"
+# Without the system bus, systemctl, localectl and other tools fail for normal users.
+[ -S /run/dbus/system_bus_socket ] || fail "the system D-Bus is not running"
 # su runs the same PAM account checks as a login, so an unusable account fails here.
 su -s /bin/sh -c true "$user" </dev/null >/dev/null 2>&1 || fail "user $user cannot log in (PAM)"
 id -nG "$user" | tr ' ' '\n' | grep -qx sudo || fail "user $user is not in the sudo group"
