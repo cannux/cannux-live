@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Removes files that differ between two builds of the same commit, so the image is reproducible.
+# Runs last, after every other hook. Each file removed here is a cache the system recreates on
+# its own when needed. Add to this list only what the reproducibility check names.
+set -e
+
+# apt's binary package cache records the time it was built and the timestamps of the downloaded
+# package lists. apt regenerates it automatically the next time it runs.
+rm -f /var/cache/apt/pkgcache.bin /var/cache/apt/srcpkgcache.bin
