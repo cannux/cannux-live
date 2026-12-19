@@ -1,0 +1,7 @@
+# Files left out of the image's root filesystem, so two builds of the same commit are identical.
+# live-build passes this list to mksquashfs (-wildcards -ef). Paths are relative to the root,
+# with no leading slash. Add only what scripts/reproducibility-check.sh names.
+#
+# apt's binary package cache records when it was built. live-build runs apt again after the
+# chroot hooks, so deleting it in a hook doesn't work. apt recreates it the next time it runs.
+var/cache/apt/*.bin
