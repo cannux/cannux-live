@@ -1,0 +1,29 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Makes /etc/os-release say Cannux in the live image.
+#
+# live-build writes its own /etc/os-release while bootstrapping: Debian's text plus image lines
+# (IMAGE_ID, BUILD_ID), protected by a dpkg diversion so package upgrades can't replace it. That
+# copy is made before Cannux's base-files is installed, so it would keep saying Debian.
+# This hook rebuilds it from Cannux's /usr/lib/os-release and keeps live-build's image lines.
+set -e
+
+etc=/etc/os-release
+usr=/usr/lib/os-release
+
+# Nothing to do if live-build didn't replace the symlink with its own file.
+if [ -L "$etc" ] || [ ! -f "$etc" ]; then
+    exit 0
+fi
+
+image_lines=$(grep -E '^(IMAGE_ID|IMAGE_VERSION|BUILD_ID)=' "$etc" || true)
+{
+    cat "$usr"
+    if [ -n "$image_lines" ]; then
+        printf '%s\n' "$image_lines"
+    fi
+} > "$etc.cannux-new"
+chmod 644 "$etc.cannux-new"
+mv "$etc.cannux-new" "$etc"
+
+echo "I: /etc/os-release now says: $(grep '^PRETTY_NAME=' "$etc")"
