@@ -1,0 +1,8 @@
+# Cannux packages built from source and installed into the image, in place of Debian's.
+# One line per package: name, git repository, full commit ID.
+#
+# The image always uses exactly the commit listed here. To update a package, change its commit
+# in a pull request; the diff shows which reviewed commit the image moves to.
+#
+# name        repository                                          commit
+base-files    https://github.com/cannux/cannux-base-files.git     fe76bfd55726394203502de4a45eb44af06c2e6f

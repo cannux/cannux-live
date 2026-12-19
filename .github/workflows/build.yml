@@ -31,9 +31,11 @@ jobs:
       # archive with no .git folder, so the version and build timestamp can't come from the commit.
       - name: Install build tools
         run: |
+          # Source packages too: scripts/build-packages.sh installs each Cannux package's build dependencies.
+          sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
           apt-get update
           apt-get install -y --no-install-recommends \
-            live-build xorriso qemu-system-x86 python3 make git ca-certificates
+            live-build xorriso qemu-system-x86 python3 make git ca-certificates dpkg-dev
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

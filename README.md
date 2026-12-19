@@ -33,7 +33,7 @@ Try it in a virtual machine, or write it to a USB stick. It boots to a text cons
 
 - **Not signed.** Release signing never happens on GitHub-hosted runners. Check downloads against `SHA256SUMS` from the same run.
 - **No desktop or installer yet.** They come once the default desktop is chosen (decision 0002).
-- **Identified as Debian.** The system reports itself as Debian until the `cannux-base-files` package is ready, because Cannux changes its identity through packages, never by overwriting files in the image.
+- **Cannux on top of Debian.** The system identifies itself as Cannux 0.1 (juniper) through the [`cannux-base-files`](https://github.com/cannux/cannux-base-files) package. Everything else comes from Debian 13 unchanged.
 
 ### Build it yourself
 
@@ -51,10 +51,16 @@ make test                           # boots the ISO in QEMU
 | `auto/config` | The live-build configuration: Debian 13, amd64, packages from `deb.debian.org` |
 | `config/package-lists/` | The packages in the image |
 | `config/hooks/` | Small setup steps run inside the image (locales, the boot check) |
+| `packages/sources` | Cannux's own packages, each pinned to an exact commit of its repository |
+| `scripts/build-packages.sh` | Builds those packages from source for the image |
 | `Makefile` | Every build step; CI only calls `make` |
 | `scripts/boot-test.sh` | Boots the ISO in QEMU and waits for the system to report it's up |
 | `scripts/sbom.py` | Writes the CycloneDX SBOM from the image's package list |
 | `scripts/reproducibility-check.sh` | Builds twice and checks both ISOs are identical |
+
+### Cannux packages
+
+`packages/sources` lists the packages Cannux builds itself, each pinned to a full commit ID. `make build` fetches exactly that commit, builds the `.deb` and has live-build install it in place of Debian's version. To move the image to a newer version of a package, change its commit in a pull request.
 
 ### Checks
 
@@ -94,7 +100,7 @@ Ouvrez la plus récente exécution réussie de [**Build ISO**](https://github.co
 
 - **Non signées.** La signature des versions n'a jamais lieu sur des exécuteurs hébergés par GitHub. Vérifiez les téléchargements avec le fichier `SHA256SUMS` de la même exécution.
 - **Pas encore de bureau ni d'installateur.** Ils viendront une fois le bureau par défaut choisi (décision 0002).
-- **Identifiées comme Debian.** Le système se présente comme Debian jusqu'à ce que le paquet `cannux-base-files` soit prêt, car Cannux change son identité au moyen de paquets, jamais en écrasant des fichiers dans l'image.
+- **Cannux par-dessus Debian.** Le système se présente comme Cannux 0.1 (juniper) grâce au paquet [`cannux-base-files`](https://github.com/cannux/cannux-base-files). Tout le reste provient de Debian 13 sans changement.
 
 Pour compiler vous-même, sous Debian 13, en tant que root :
 

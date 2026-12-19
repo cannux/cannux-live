@@ -2,6 +2,7 @@
 # Builds the Cannux test image. All build logic lives here and in scripts/, so CI only calls make:
 # the same commands work on any CI system or on a Debian 13 machine (as root).
 #
+#   make packages   build the Cannux packages pinned in packages/sources (part of make build)
 #   make build      build the ISO (needs root, live-build, and network access to Debian mirrors)
 #   make test       boot the ISO in QEMU and wait for the system to come up
 #   make sbom       write the software bill of materials for the ISO
@@ -16,7 +17,7 @@ export CANNUX_VERSION SOURCE_DATE_EPOCH
 ISO   = cannux-$(CANNUX_VERSION)-amd64.hybrid.iso
 SBOM  = cannux-$(CANNUX_VERSION)-amd64.sbom.cdx.json
 
-.PHONY: all config build test sbom checksums clean
+.PHONY: all config packages build test sbom checksums clean
 
 all: build sbom checksums
 
@@ -28,7 +29,12 @@ config:
 	lb config
 	@grep -Eq '^LB_DISTRIBUTION(_CHROOT)?="trixie"' config/bootstrap || { echo "error: lb config did not apply auto/config (distribution is not trixie)" >&2; exit 1; }
 
-build: config
+# Cannux's own packages, built from the commits pinned in packages/sources. live-build installs
+# everything in config/packages.chroot/ into the image, in place of Debian's version.
+packages:
+	sh scripts/build-packages.sh config/packages.chroot
+
+build: config packages
 	lb build
 	@test -f $(ISO) || { echo "error: $(ISO) was not produced; see build.log" >&2; exit 1; }
 	@ls -l $(ISO)
@@ -50,4 +56,4 @@ checksums:
 
 clean:
 	lb clean
-	rm -f SHA256SUMS *.sbom.cdx.json
+	rm -f SHA256SUMS *.sbom.cdx.json config/packages.chroot/*.deb

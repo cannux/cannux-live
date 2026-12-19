@@ -8,6 +8,7 @@ config/bootstrap
 config/chroot
 config/common
 config/source
+config/packages.chroot/
 *.iso
 *.packages
 *.contents

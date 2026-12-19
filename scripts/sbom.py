@@ -51,8 +51,10 @@ def sha256(path: Path) -> str:
 
 
 def purl(name: str, version: str, arch: str) -> str:
+    # Packages Cannux builds itself carry "cannux" in their version (e.g. 13.8+deb13u8cannux1).
+    vendor = "cannux" if "cannux" in version else "debian"
     qualifiers = (f"arch={arch}&" if arch else "") + f"distro=debian-{DEBIAN_RELEASE}"
-    return f"pkg:deb/debian/{quote(name, safe='')}@{quote(version, safe='')}?{qualifiers}"
+    return f"pkg:deb/{vendor}/{quote(name, safe='')}@{quote(version, safe='')}?{qualifiers}"
 
 
 def build(packages: list[tuple[str, str, str]], version: str, iso: Path | None) -> dict:

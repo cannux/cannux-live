@@ -20,9 +20,11 @@ jobs:
     steps:
       - name: Install build tools
         run: |
+          # Source packages too: scripts/build-packages.sh installs each Cannux package's build dependencies.
+          sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
           apt-get update
           apt-get install -y --no-install-recommends \
-            live-build xorriso squashfs-tools python3 make git ca-certificates diffoscope-minimal
+            live-build xorriso squashfs-tools python3 make git ca-certificates diffoscope-minimal dpkg-dev
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       # After the tools: checkout needs git to keep the .git folder that git archive uses.

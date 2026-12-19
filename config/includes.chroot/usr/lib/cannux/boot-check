@@ -12,6 +12,11 @@ fail() {
     exit 1
 }
 
+# The image must identify itself as Cannux (from the cannux-base-files package), not Debian.
+# shellcheck disable=SC1091
+id=$(. /etc/os-release && echo "$ID")
+[ "$id" = cannux ] || fail "os-release says ID=$id, not cannux"
+[ "$(readlink /etc/dpkg/origins/default)" = cannux ] || fail "the dpkg vendor is not Cannux"
 getent passwd "$user" >/dev/null || fail "user $user does not exist"
 # Without the system bus, systemctl, localectl and other tools fail for normal users.
 [ -S /run/dbus/system_bus_socket ] || fail "the system D-Bus is not running"
