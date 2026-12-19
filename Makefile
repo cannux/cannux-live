@@ -9,7 +9,9 @@
 #   make checksums  write SHA256SUMS for the ISO and SBOM
 #   make clean      remove build output
 
-CANNUX_VERSION ?= 0.0-dev
+# The release being built (RELEASE file). Test builds are labelled <release>-dev; CI adds the commit.
+RELEASE := $(shell cat RELEASE)
+CANNUX_VERSION ?= $(RELEASE)-dev
 # Pin the build time to the last commit, so two builds of the same commit can match bit for bit.
 SOURCE_DATE_EPOCH ?= $(shell git log -1 --format=%ct 2>/dev/null || date +%s)
 export CANNUX_VERSION SOURCE_DATE_EPOCH
@@ -33,6 +35,9 @@ config:
 # everything in config/packages.chroot/ into the image, in place of Debian's version.
 packages:
 	sh scripts/build-packages.sh config/packages.chroot
+	@# The image's os-release (from base-files) must describe the release in the RELEASE file.
+	@v=$$(dpkg-deb --fsys-tarfile config/packages.chroot/base-files_*.deb | tar -xO ./usr/lib/os-release | sed -n 's/^VERSION_ID="\(.*\)"$$/\1/p'); \
+	  [ "$$v" = "$(RELEASE)" ] || { echo "error: base-files says VERSION_ID=$$v, but RELEASE is $(RELEASE)" >&2; exit 1; }
 
 build: config packages
 	lb build

@@ -43,7 +43,7 @@ jobs:
       - name: Set the version
         run: |
           hash=$(git rev-parse --short=7 HEAD)
-          echo "CANNUX_VERSION=0.0-dev+git${hash}" >> "$GITHUB_ENV"
+          echo "CANNUX_VERSION=$(cat RELEASE)-dev+git${hash}" >> "$GITHUB_ENV"
 
       - name: Build
         run: make build

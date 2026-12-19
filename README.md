@@ -41,7 +41,7 @@ On Debian 13, as root:
 
 ```sh
 apt install live-build xorriso qemu-system-x86 python3 make git
-make build CANNUX_VERSION=0.0-dev   # about 10 to 20 minutes
+make build                          # about 10 to 20 minutes
 make sbom checksums
 make test                           # boots the ISO in QEMU
 ```
@@ -106,7 +106,7 @@ Pour compiler vous-même, sous Debian 13, en tant que root :
 
 ```sh
 apt install live-build xorriso qemu-system-x86 python3 make git
-make build CANNUX_VERSION=0.0-dev   # de 10 à 20 minutes environ
+make build                          # de 10 à 20 minutes environ
 make sbom checksums
 make test                           # démarre l'image dans QEMU
 ```
