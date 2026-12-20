@@ -1,8 +1,12 @@
 # Cannux test image: bring up wired network interfaces with DHCP (systemd-networkd).
-# DNS servers from DHCP are handed to systemd-resolved, which uses them for local names, and for
-# everything while Canadian Shield is unreachable (see cannux-settings).
+#
+# The DNS servers from DHCP answer the network's own local names. DNSDefaultRoute=no keeps them
+# from also receiving public names, which go to Canadian Shield (see cannux-settings). While Shield
+# is unreachable, cannux-dns-watchdog makes this link a DNS default route so the network's DNS
+# answers everything.
 [Match]
 Type=ether
 
 [Network]
 DHCP=yes
+DNSDefaultRoute=no

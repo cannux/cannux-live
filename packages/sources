@@ -6,4 +6,4 @@
 #
 # name        repository                                          commit
 base-files    https://github.com/cannux/cannux-base-files.git     fe76bfd55726394203502de4a45eb44af06c2e6f
-cannux-defaults https://github.com/cannux/cannux-defaults.git     99481a16287afed64cbf281281e9930c2e59440f
+cannux-defaults https://github.com/cannux/cannux-defaults.git     f3323a306c425b613ab8405d4bf904d90ff106f9

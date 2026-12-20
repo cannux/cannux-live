@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# One network manager only: systemd-networkd (config/includes.chroot/etc/systemd/network/).
+#
+# Debian's bootstrap installs ifupdown as a base package, and the live system writes an
+# "allow-hotplug ... inet dhcp" entry for each interface at boot, so ifupdown would start dhcpcd on
+# the same interface as systemd-networkd: two DHCP leases, and two programs managing routes and DNS.
+# Nothing else in the image needs them. dpkg --purge refuses (and fails the build) if something
+# does depend on them, instead of removing more than intended.
+set -e
+
+for pkg in ifupdown dhcpcd-base; do
+    if dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q 'install ok installed'; then
+        dpkg --purge "$pkg"
+    fi
+done

@@ -23,6 +23,12 @@ systemd-analyze cat-config systemd/timesyncd.conf | grep -q '^NTP=time.nrc.ca' |
 systemd-analyze cat-config systemd/resolved.conf | grep -q 'protected.canadianshield.cira.ca' || fail "resolved is not configured for Canadian Shield"
 systemctl is-active --quiet systemd-resolved || fail "systemd-resolved is not running"
 systemctl is-enabled --quiet cannux-dns-watchdog.timer || fail "the DNS watchdog timer is not enabled"
+[ -x /usr/libexec/cannux/dns-watchdog ] || fail "the DNS watchdog is not executable"
+# One network manager: systemd-networkd, with no second DHCP client beside it.
+systemctl is-active --quiet systemd-networkd || fail "systemd-networkd is not running"
+if pgrep -x dhcpcd >/dev/null || pgrep -x dhclient >/dev/null; then
+    fail "another DHCP client is running beside systemd-networkd"
+fi
 # Without the system bus, systemctl, localectl and other tools fail for normal users.
 [ -S /run/dbus/system_bus_socket ] || fail "the system D-Bus is not running"
 # su runs the same PAM account checks as a login, so an unusable account fails here.
