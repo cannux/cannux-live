@@ -3,3 +3,7 @@
 # Enable the boot check that CI uses to tell that the image reached a working system.
 set -e
 systemctl enable cannux-boot-check.service
+
+# Wired networking with DHCP for the test image (config/includes.chroot/etc/systemd/network/).
+# systemd-networkd is part of Debian 13's systemd. The desktop will use NetworkManager instead.
+systemctl enable systemd-networkd.service

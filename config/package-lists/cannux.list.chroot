@@ -1,6 +1,9 @@
 # Packages installed in the Cannux test image (live system, no desktop yet).
 # The desktop and its packages are added after decision 0002.
 
+# Cannux: what every Cannux system includes (cannux-defaults), including Canadian time and DNS.
+cannux-minimal
+
 # Live system
 live-boot
 live-config

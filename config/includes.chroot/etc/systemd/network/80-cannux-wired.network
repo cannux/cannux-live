@@ -1,0 +1,8 @@
+# Cannux test image: bring up wired network interfaces with DHCP (systemd-networkd).
+# DNS servers from DHCP are handed to systemd-resolved, which uses them for local names, and for
+# everything while Canadian Shield is unreachable (see cannux-settings).
+[Match]
+Type=ether
+
+[Network]
+DHCP=yes
