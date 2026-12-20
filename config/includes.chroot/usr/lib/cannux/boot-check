@@ -24,6 +24,9 @@ systemd-analyze cat-config systemd/resolved.conf | grep -q 'protected.canadiansh
 systemctl is-active --quiet systemd-resolved || fail "systemd-resolved is not running"
 systemctl is-enabled --quiet cannux-dns-watchdog.timer || fail "the DNS watchdog timer is not enabled"
 [ -x /usr/libexec/cannux/dns-watchdog ] || fail "the DNS watchdog is not executable"
+# Every program must resolve names through systemd-resolved, not only resolvectl.
+[ "$(readlink /etc/resolv.conf)" = ../run/systemd/resolve/stub-resolv.conf ] || fail "/etc/resolv.conf does not point to systemd-resolved"
+grep -q '^hosts:.*resolve' /etc/nsswitch.conf || fail "name lookups (nsswitch) do not use systemd-resolved"
 # One network manager: systemd-networkd, with no second DHCP client beside it.
 systemctl is-active --quiet systemd-networkd || fail "systemd-networkd is not running"
 if pgrep -x dhcpcd >/dev/null || pgrep -x dhclient >/dev/null; then
