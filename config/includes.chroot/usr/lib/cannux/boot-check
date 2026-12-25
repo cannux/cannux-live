@@ -25,6 +25,20 @@ systemd-analyze cat-config systemd/resolved.conf | grep -q 'protected.canadiansh
 systemctl is-active --quiet systemd-resolved || fail "systemd-resolved is not running"
 systemctl is-enabled --quiet cannux-dns-watchdog.timer || fail "the DNS watchdog timer is not enabled"
 [ -x /usr/libexec/cannux/dns-watchdog ] || fail "the DNS watchdog is not executable"
+# Languages, automatic updates and the firewall (cannux-settings 0.2.0).
+locale -a | grep -qix 'en_CA.utf8' || fail "Canadian English (en_CA.UTF-8) is not generated"
+locale -a | grep -qix 'fr_CA.utf8' || fail "Canadian French (fr_CA.UTF-8) is not generated"
+apt-config dump Unattended-Upgrade::Origins-Pattern | grep -q 'codename=trixie-security' || fail "automatic updates don't name Debian's trixie security archive"
+apt-config dump APT::Periodic::Unattended-Upgrade | grep -q '"1"' || fail "automatic updates are turned off"
+systemctl is-enabled --quiet apt-daily-upgrade.timer || fail "the timer that installs updates is not enabled"
+systemctl is-active --quiet cannux-firewall || fail "the Cannux firewall is not running"
+nft list table inet cannux >/dev/null 2>&1 || fail "the Cannux firewall rules are not loaded"
+# The ASCII art (cannux-artwork) and where it is used: fastfetch (cannux-settings) and the login
+# banner (base-files).
+fastfetch --pipe true --logo none --structure os 2>/dev/null | grep -q Cannux || fail "fastfetch does not run or does not show Cannux"
+grep -q '"source": "/usr/share/cannux/ascii/logo.txt"' /etc/xdg/fastfetch/config.jsonc || fail "fastfetch is not set up to show the Cannux logo"
+[ -s /usr/share/cannux/ascii/logo.txt ] || fail "the Cannux logo for fastfetch is missing"
+grep -q '#########' /etc/issue || fail "the login banner is not in /etc/issue"
 # Every program must resolve names through systemd-resolved, not only resolvectl.
 [ "$(readlink /etc/resolv.conf)" = ../run/systemd/resolve/stub-resolv.conf ] || fail "/etc/resolv.conf does not point to systemd-resolved"
 grep -q '^hosts:.*resolve' /etc/nsswitch.conf || fail "name lookups (nsswitch) do not use systemd-resolved"

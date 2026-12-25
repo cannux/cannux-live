@@ -5,6 +5,8 @@
 cannux-minimal
 # Cannux wallpapers, login, GRUB and Plymouth themes (cannux-artwork).
 cannux-artwork
+# Shows the Cannux maple leaf beside the system information (settings from cannux-defaults).
+fastfetch
 
 # Live system
 live-boot

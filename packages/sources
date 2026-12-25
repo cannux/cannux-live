@@ -5,6 +5,6 @@
 # in a pull request; the diff shows which reviewed commit the image moves to.
 #
 # name        repository                                          commit
-base-files    https://github.com/cannux/cannux-base-files.git     fe76bfd55726394203502de4a45eb44af06c2e6f
-cannux-defaults https://github.com/cannux/cannux-defaults.git     be62b304e72e4028110ad79ac8684535486bc6a0
+base-files    https://github.com/cannux/cannux-base-files.git     2402ee137d874ceef3935de3cbdd22044738624f
+cannux-defaults https://github.com/cannux/cannux-defaults.git     f40ef89d53438fd14ff0c8c5bd43330944fba9aa
 cannux-artwork https://github.com/cannux/cannux-artwork.git       a4b12c53b421bb90ea0dfa412c24df31912ec576
