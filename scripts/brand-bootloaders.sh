@@ -3,9 +3,10 @@
 # Gives the image's boot menus (BIOS and UEFI) the Cannux boot background from cannux-artwork.
 #
 # live-build uses config/bootloaders/ in place of its own boot loader folder. This copies
-# live-build's folder from the build machine, turning its links into real files (trixie's
-# live-build keeps one splash.svg at the top, and links to it from each boot loader's folder),
-# then replaces each background image (splash.png or splash.svg) with Cannux's: the 16:9 or 4:3
+# live-build's folder from the build machine, links included (some point to boot loader files
+# that only exist once live-build installs them). Trixie's live-build keeps one splash.svg at the
+# top and links to it from each boot loader's folder, so links to a background become real
+# copies. Then it replaces each background image (splash.png or splash.svg) with Cannux's: the 16:9 or 4:3
 # version, whichever is closer, cropped and scaled to the original image's size. Menus, labels and
 # layout stay exactly as live-build makes them. It fails if it finds no background to replace, so
 # a change in live-build can't silently drop the branding.
@@ -61,10 +62,21 @@ PY
 [ -d "$lb" ] || { echo "error: live-build's boot loader folders not found at $lb" >&2; exit 1; }
 rm -rf "$out"
 mkdir -p "$out"
-# -L copies what each link points to, so every boot loader gets its own real background file.
-cp -rL "$lb"/. "$out"/
+cp -a "$lb"/. "$out"/
 
-find "$out" -type f \( -name 'splash.png' -o -name 'splash.svg' \) | sort > "$work/list"
+find "$out" \( -type f -o -type l \) \( -name 'splash.png' -o -name 'splash.svg' \) | sort > "$work/list"
+# A link to a background becomes a real copy of it, so each boot loader gets its own branded file.
+while read -r f; do
+    [ -L "$f" ] || continue
+    target=$(readlink -f "$f" || true)
+    if [ -n "$target" ] && [ -f "$target" ]; then
+        rm "$f"
+        cp "$target" "$f"
+    else
+        echo "error: ${f#"$here"/} links to $(readlink "$f"), which doesn't exist" >&2
+        exit 1
+    fi
+done < "$work/list"
 count=0
 while read -r f; do
     case "$f" in
