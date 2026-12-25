@@ -53,6 +53,7 @@ make test                           # boots the ISO in QEMU
 | `config/hooks/` | Small setup steps run inside the image (locales, the boot check) |
 | `packages/sources` | Cannux's own packages, each pinned to an exact commit of its repository |
 | `scripts/build-packages.sh` | Builds those packages from source for the image |
+| `scripts/brand-bootloaders.sh` | Gives the boot menus (BIOS and UEFI) the Cannux background from `cannux-artwork` |
 | `Makefile` | Every build step; CI only calls `make` |
 | `scripts/boot-test.sh` | Boots the ISO in QEMU and waits for the system to report it's up |
 | `scripts/sbom.py` | Writes the CycloneDX SBOM from the image's package list |

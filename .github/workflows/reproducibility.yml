@@ -24,7 +24,7 @@ jobs:
           sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
           apt-get update
           apt-get install -y --no-install-recommends \
-            live-build xorriso squashfs-tools python3 make git ca-certificates diffoscope-minimal dpkg-dev
+            live-build xorriso squashfs-tools python3 make git ca-certificates diffoscope-minimal dpkg-dev librsvg2-bin
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       # After the tools: checkout needs git to keep the .git folder that git archive uses.

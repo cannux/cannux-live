@@ -3,6 +3,8 @@
 
 # Cannux: what every Cannux system includes (cannux-defaults), including Canadian time and DNS.
 cannux-minimal
+# Cannux wallpapers, login, GRUB and Plymouth themes (cannux-artwork).
+cannux-artwork
 
 # Live system
 live-boot

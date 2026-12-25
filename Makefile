@@ -19,7 +19,7 @@ export CANNUX_VERSION SOURCE_DATE_EPOCH
 ISO   = cannux-$(CANNUX_VERSION)-amd64.hybrid.iso
 SBOM  = cannux-$(CANNUX_VERSION)-amd64.sbom.cdx.json
 
-.PHONY: all config packages build test sbom checksums clean
+.PHONY: all config packages build test sbom checksums clean bootloaders
 
 all: build sbom checksums
 
@@ -39,7 +39,11 @@ packages:
 	@v=$$(dpkg-deb --fsys-tarfile config/packages.chroot/base-files_*.deb | tar -xO ./usr/lib/os-release | sed -n 's/^VERSION_ID="\(.*\)"$$/\1/p'); \
 	  [ "$$v" = "$(RELEASE)" ] || { echo "error: base-files says VERSION_ID=$$v, but RELEASE is $(RELEASE)" >&2; exit 1; }
 
-build: config packages
+# Boot menus with the Cannux background from cannux-artwork (needs the packages built first).
+bootloaders: packages
+	sh scripts/brand-bootloaders.sh
+
+build: config packages bootloaders
 	lb build
 	@test -f $(ISO) || { echo "error: $(ISO) was not produced; see build.log" >&2; exit 1; }
 	@ls -l $(ISO)
@@ -62,3 +66,4 @@ checksums:
 clean:
 	lb clean
 	rm -f SHA256SUMS *.sbom.cdx.json config/packages.chroot/*.deb
+	rm -rf config/bootloaders

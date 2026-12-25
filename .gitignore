@@ -9,6 +9,7 @@ config/chroot
 config/common
 config/source
 config/packages.chroot/
+config/bootloaders/
 *.iso
 *.packages
 *.contents

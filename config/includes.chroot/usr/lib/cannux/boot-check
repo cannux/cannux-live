@@ -17,6 +17,7 @@ fail() {
 id=$(. /etc/os-release && echo "$ID")
 [ "$id" = cannux ] || fail "os-release says ID=$id, not cannux"
 [ "$(readlink /etc/dpkg/origins/default)" = cannux ] || fail "the dpkg vendor is not Cannux"
+[ "$(readlink -f /usr/share/desktop-base/active-theme)" = /usr/share/desktop-base/cannux-theme ] || fail "the Cannux theme is not the active desktop theme"
 getent passwd "$user" >/dev/null || fail "user $user does not exist"
 # Cannux's default settings (cannux-settings): Canadian time and DNS, and the DNS watchdog.
 systemd-analyze cat-config systemd/timesyncd.conf | grep -q '^NTP=time.nrc.ca' || fail "timesyncd is not using NRC time"
