@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Gives the image's boot menus (BIOS and UEFI) the Cannux boot background from cannux-artwork.
 #
-# live-build uses config/bootloaders/<name>/ in place of its own folder for that boot loader. This
-# copies live-build's own folders from the build machine, then replaces each background image in
-# them (splash.png or splash.svg) with Cannux's: the 16:9 or 4:3 version, whichever is closer,
-# cropped and scaled to the original image's size. Menus,
-# labels and layout stay exactly as live-build makes them. It fails if it finds no background to
-# replace, so a change in live-build can't silently drop the branding.
+# live-build uses config/bootloaders/ in place of its own boot loader folder. This copies
+# live-build's folder from the build machine, turning its links into real files (trixie's
+# live-build keeps one splash.svg at the top, and links to it from each boot loader's folder),
+# then replaces each background image (splash.png or splash.svg) with Cannux's: the 16:9 or 4:3
+# version, whichever is closer, cropped and scaled to the original image's size. Menus, labels and
+# layout stay exactly as live-build makes them. It fails if it finds no background to replace, so
+# a change in live-build can't silently drop the branding.
 #
 # Usage: scripts/brand-bootloaders.sh   (after make packages; needs rsvg-convert and python3)
 set -eu
@@ -25,6 +26,25 @@ for shape in 16x9 4x3; do
     [ -s "$work/$shape.png" ] || { echo "error: $deb has no boot/background-$shape.png" >&2; exit 1; }
 done
 
+# Prints the WIDTH HEIGHT of an SVG file, from its width and height or its viewBox; 640 480 (the
+# size syslinux menus use) if it has neither.
+svg_size() {
+    python3 - "$1" <<'PY'
+import re, sys
+head = open(sys.argv[1], encoding="utf-8", errors="replace").read(4096)
+tag = re.search(r"<svg\b[^>]*>", head, re.S)
+tag = tag.group(0) if tag else ""
+def num(name):
+    m = re.search(r'\b%s\s*=\s*"([0-9.]+)(px)?"' % name, tag)
+    return float(m.group(1)) if m else None
+w, h = num("width"), num("height")
+if not (w and h):
+    m = re.search(r'viewBox\s*=\s*"[-0-9.]+[ ,]+[-0-9.]+[ ,]+([0-9.]+)[ ,]+([0-9.]+)"', tag)
+    w, h = (float(m.group(1)), float(m.group(2))) if m else (640, 480)
+print(round(w), round(h))
+PY
+}
+
 # Writes an SVG that fills WIDTH x HEIGHT with the closer-shaped background, cropping its edges.
 cover_svg() {
     python3 - "$work" "$1" "$2" <<'PY'
@@ -41,9 +61,8 @@ PY
 [ -d "$lb" ] || { echo "error: live-build's boot loader folders not found at $lb" >&2; exit 1; }
 rm -rf "$out"
 mkdir -p "$out"
-for d in "$lb"/*/; do
-    cp -a "$d" "$out/"
-done
+# -L copies what each link points to, so every boot loader gets its own real background file.
+cp -rL "$lb"/. "$out"/
 
 find "$out" -type f \( -name 'splash.png' -o -name 'splash.svg' \) | sort > "$work/list"
 count=0
@@ -58,8 +77,12 @@ while read -r f; do
             echo "branded ${f#"$here"/} (${w}x${h})"
             ;;
         *.svg)
-            cover_svg 1920 1080 > "$f"
-            echo "branded ${f#"$here"/} (SVG)"
+            size=$(svg_size "$f")
+            w=${size% *}
+            h=${size#* }
+            cover_svg "$w" "$h" > "$work/target.svg"
+            mv "$work/target.svg" "$f"
+            echo "branded ${f#"$here"/} (SVG, ${w}x${h})"
             ;;
     esac
     count=$((count + 1))
