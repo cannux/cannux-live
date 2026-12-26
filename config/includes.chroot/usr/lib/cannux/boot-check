@@ -42,6 +42,10 @@ grep -q '#########' /etc/issue || fail "the login banner is not in /etc/issue"
 # Every program must resolve names through systemd-resolved, not only resolvectl.
 [ "$(readlink /etc/resolv.conf)" = ../run/systemd/resolve/stub-resolv.conf ] || fail "/etc/resolv.conf does not point to systemd-resolved"
 grep -q '^hosts:.*resolve' /etc/nsswitch.conf || fail "name lookups (nsswitch) do not use systemd-resolved"
+# No cron daemon: scheduled jobs run as systemd timers (config/hooks/normal/0400-cannux-no-cron).
+if dpkg-query -W -f='${Status}' cron 2>/dev/null | grep -q 'install ok installed'; then
+    fail "cron is installed"
+fi
 # One network manager: systemd-networkd, with no second DHCP client beside it.
 systemctl is-active --quiet systemd-networkd || fail "systemd-networkd is not running"
 if pgrep -x dhcpcd >/dev/null || pgrep -x dhclient >/dev/null; then

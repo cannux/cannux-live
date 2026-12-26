@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# No cron daemon: Cannux runs its scheduled jobs (automatic updates, the DNS watchdog, log
+# rotation and other system tasks) with systemd timers, so cron would only be one more
+# program running as root, waiting for jobs that don't exist.
+#
+# Debian's bootstrap installs cron because Debian marks it "important". dpkg --purge refuses (and
+# fails the build) if something does depend on it, instead of removing more than intended.
+set -e
+
+for pkg in cron cron-daemon-common; do
+    if dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q 'install ok installed'; then
+        dpkg --purge "$pkg"
+    fi
+done
