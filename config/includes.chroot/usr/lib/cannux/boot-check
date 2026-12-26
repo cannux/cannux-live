@@ -25,6 +25,18 @@ systemd-analyze cat-config systemd/resolved.conf | grep -q 'protected.canadiansh
 systemctl is-active --quiet systemd-resolved || fail "systemd-resolved is not running"
 systemctl is-enabled --quiet cannux-dns-watchdog.timer || fail "the DNS watchdog timer is not enabled"
 [ -x /usr/libexec/cannux/dns-watchdog ] || fail "the DNS watchdog is not executable"
+# While Shield is in use (no fallback file from the watchdog), no link with DNS servers of its own
+# may be a DNS default route, or public names would go to the network's DNS too (decision 0006).
+if [ ! -e /run/systemd/resolved.conf.d/60-cannux-network-dns.conf ]; then
+    for link in $(resolvectl dns 2>/dev/null | sed -n 's/^Link [0-9]* (\([^)]*\)): *[^ ].*$/\1/p'); do
+        resolvectl default-route "$link" 2>/dev/null | grep -q ': no$' || fail "link $link is a DNS default route while Canadian Shield is in use"
+    done
+fi
+# With NetworkManager (on the desktop), the watchdog also runs whenever a connection changes. The
+# dispatcher skips scripts that aren't executable or are writable by others, hence the exact mode.
+[ "$(stat -c %a /usr/lib/NetworkManager/dispatcher.d/90-cannux-dns 2>/dev/null)" = 755 ] || fail "the NetworkManager dispatcher script for DNS is missing or not mode 755"
+grep -qx 'dns=systemd-resolved' /usr/lib/NetworkManager/conf.d/50-cannux-dns.conf 2>/dev/null || fail "NetworkManager is not set to use systemd-resolved"
+grep -qx 'managed=true' /etc/NetworkManager/conf.d/50-cannux-live.conf 2>/dev/null || fail "NetworkManager is not set to manage the live system's network cards"
 # Languages, automatic updates and the firewall (cannux-settings 0.2.0).
 locale -a | grep -qix 'en_CA.utf8' || fail "Canadian English (en_CA.UTF-8) is not generated"
 locale -a | grep -qix 'fr_CA.utf8' || fail "Canadian French (fr_CA.UTF-8) is not generated"
