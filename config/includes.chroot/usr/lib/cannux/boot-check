@@ -138,5 +138,14 @@ fi
 # su runs the same PAM account checks as a login, so an unusable account fails here.
 su -s /bin/sh -c true "$user" </dev/null >/dev/null 2>&1 || fail "user $user cannot log in (PAM)"
 id -nG "$user" | tr ' ' '\n' | grep -qx sudo || fail "user $user is not in the sudo group"
+# The live user's groups (/etc/live/config.conf.d/cannux.conf): each must exist, and the user must
+# be in it, so a group renamed or dropped upstream is noticed.
+# shellcheck disable=SC1091
+groups=$(. /etc/live/config.conf.d/cannux.conf && echo "$LIVE_USER_DEFAULT_GROUPS")
+[ -n "$groups" ] || fail "no live user groups are set in /etc/live/config.conf.d/cannux.conf"
+for group in $groups; do
+    getent group "$group" >/dev/null || fail "group $group, for the live user, does not exist"
+    id -nG "$user" | tr ' ' '\n' | grep -qx "$group" || fail "user $user is not in the $group group"
+done
 
 echo "CANNUX-BOOT-OK $(uname -r) $state" > "$out"

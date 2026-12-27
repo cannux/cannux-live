@@ -12,12 +12,15 @@ set -e
 : "${DEBIAN_SECURITY_MIRROR:=http://security.debian.org/debian-security/}"
 : "${CANNUX_VARIANT:=minimal}"
 
-# The desktop variant shows Tuque's boot screen instead of the boot messages. Both keep the serial
+# The desktop variant shows Tuque's boot screen instead of the boot messages. loglevel=3 also hides
+# the kernel's error-level messages before the boot screen starts (in virtual machines, mostly
+# "[Firmware Bug]" lines about hardware they don't emulate); they stay in dmesg and the journal,
+# and the minimal variant still shows everything. Both keep the serial
 # console for troubleshooting; plymouth.ignore-serial-consoles keeps Plymouth drawing the boot
 # screen on the display rather than switching to text because a serial console is listed.
 # (scripts/boot-test.sh boots the kernel with its own options, so the boot test isn't affected.)
 case "$CANNUX_VARIANT" in
-  desktop) splash="quiet splash plymouth.ignore-serial-consoles" ;;
+  desktop) splash="quiet loglevel=3 splash plymouth.ignore-serial-consoles" ;;
   *) splash="" ;;
 esac
 
