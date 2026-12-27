@@ -58,6 +58,38 @@ grep -q '^hosts:.*resolve' /etc/nsswitch.conf || fail "name lookups (nsswitch) d
 if dpkg-query -W -f='${Status}' cron 2>/dev/null | grep -q 'install ok installed'; then
     fail "cron is installed"
 fi
+# Kernel hardening (decision 0007). sysctl_is <key> <value>: every match of the key ("*" for each
+# network interface) must have the value.
+sysctl_is() {
+    # shellcheck disable=SC2046 # the path may contain a * to expand
+    set -- "$1" "$2" /proc/sys/$(printf '%s' "$1" | tr . /)
+    key=$1 want=$2
+    shift 2
+    [ -e "$1" ] || fail "kernel setting $key does not exist"
+    for f in "$@"; do
+        [ "$(cat "$f")" = "$want" ] || fail "kernel setting ${f#/proc/sys/} is $(cat "$f"), not $want"
+    done
+}
+# Cannux's own settings, read from its file so the two can't drift apart. Skipped if an
+# administrator has replaced the file in /etc.
+hardening=/usr/lib/sysctl.d/60-cannux-hardening.conf
+[ -f "$hardening" ] || fail "the kernel hardening settings are not installed"
+if [ ! -e /etc/sysctl.d/60-cannux-hardening.conf ]; then
+    grep -Ev '^[[:space:]]*([#;]|$)' "$hardening" | tr -d ' ' | while IFS='=' read -r key value; do
+        sysctl_is "$key" "$value"
+    done || exit 1
+fi
+# Settings Cannux relies on Debian, systemd or the kernel for: a change upstream fails here.
+sysctl_is kernel.dmesg_restrict 1
+sysctl_is kernel.unprivileged_bpf_disabled 2
+sysctl_is kernel.perf_event_paranoid 3
+sysctl_is fs.suid_dumpable 0
+sysctl_is fs.protected_regular 2
+sysctl_is fs.protected_symlinks 1
+sysctl_is fs.protected_hardlinks 1
+sysctl_is net.ipv4.conf.all.accept_source_route 0
+sysctl_is net.ipv6.conf.all.accept_source_route 0
+sysctl_is net.ipv4.tcp_syncookies 1
 # One network manager: systemd-networkd, with no second DHCP client beside it.
 systemctl is-active --quiet systemd-networkd || fail "systemd-networkd is not running"
 if pgrep -x dhcpcd >/dev/null || pgrep -x dhclient >/dev/null; then
