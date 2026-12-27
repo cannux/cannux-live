@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Builds the Cannux test image. All build logic lives here and in scripts/, so CI only calls make:
+# Builds the Cannux test images. All build logic lives here and in scripts/, so CI only calls make:
 # the same commands work on any CI system or on a Debian 13 machine (as root).
+#
+# VARIANT chooses the image (variants/README.md): minimal (the default) or desktop, for example
+# "make build VARIANT=desktop". Run "make clean" before switching variants.
 #
 #   make packages   build the Cannux packages pinned in packages/sources (part of make build)
 #   make build      build the ISO (needs root, live-build, and network access to Debian mirrors)
@@ -14,10 +17,16 @@ RELEASE := $(shell cat RELEASE)
 CANNUX_VERSION ?= $(RELEASE)-dev
 # Pin the build time to the last commit, so two builds of the same commit can match bit for bit.
 SOURCE_DATE_EPOCH ?= $(shell git log -1 --format=%ct 2>/dev/null || date +%s)
-export CANNUX_VERSION SOURCE_DATE_EPOCH
+VARIANT ?= minimal
+CANNUX_VARIANT := $(VARIANT)
+export CANNUX_VERSION SOURCE_DATE_EPOCH CANNUX_VARIANT
 
-ISO   = cannux-$(CANNUX_VERSION)-amd64.hybrid.iso
-SBOM  = cannux-$(CANNUX_VERSION)-amd64.sbom.cdx.json
+ifeq ($(wildcard variants/$(VARIANT)/packages.list.chroot),)
+$(error unknown VARIANT "$(VARIANT)": see variants/README.md)
+endif
+
+ISO   = cannux-$(VARIANT)-$(CANNUX_VERSION)-amd64.hybrid.iso
+SBOM  = cannux-$(VARIANT)-$(CANNUX_VERSION)-amd64.sbom.cdx.json
 
 .PHONY: all config packages build test sbom checksums clean bootloaders
 
@@ -28,7 +37,14 @@ config:
 	@# defaults (Debian testing), so restore the bits (checkouts on Windows often lose them)
 	@# and refuse to build if the Cannux configuration didn't take effect.
 	chmod +x auto/config auto/build auto/clean config/hooks/normal/*.hook.chroot scripts/*.sh scripts/*.py config/includes.chroot/usr/lib/cannux/boot-check
+	@# live-build keeps the system it built last time; building another variant on top of it would
+	@# mix the two.
+	@if [ -f .build/cannux-variant ] && [ "$$(cat .build/cannux-variant)" != "$(VARIANT)" ]; then \
+	  echo "error: the last build was the $$(cat .build/cannux-variant) variant; run make clean first" >&2; exit 1; fi
+	cp variants/$(VARIANT)/packages.list.chroot config/package-lists/variant.list.chroot
+	printf '%s\n' "$(VARIANT)" > config/includes.chroot/usr/lib/cannux/image-variant
 	lb config
+	mkdir -p .build && printf '%s\n' "$(VARIANT)" > .build/cannux-variant
 	@grep -Eq '^LB_DISTRIBUTION(_CHROOT)?="trixie"' config/bootstrap || { echo "error: lb config did not apply auto/config (distribution is not trixie)" >&2; exit 1; }
 
 # Cannux's own packages, built from the commits pinned in packages/sources. live-build installs
@@ -52,12 +68,12 @@ test:
 	sh scripts/boot-test.sh $(ISO)
 
 # live-build writes the installed-package list next to the ISO.
-PACKAGES = $(firstword $(wildcard cannux-$(CANNUX_VERSION)-amd64*.packages))
+PACKAGES = $(firstword $(wildcard cannux-$(VARIANT)-$(CANNUX_VERSION)-amd64*.packages))
 
 sbom:
 	@test -n "$(PACKAGES)" || { echo "error: no .packages file next to the ISO; build first" >&2; exit 1; }
 	python3 scripts/sbom.py --packages $(PACKAGES) \
-	  --version $(CANNUX_VERSION) --iso $(ISO) --out $(SBOM)
+	  --version $(CANNUX_VERSION)-$(VARIANT) --iso $(ISO) --out $(SBOM)
 
 checksums:
 	sha256sum $(ISO) $(SBOM) > SHA256SUMS
@@ -67,3 +83,4 @@ clean:
 	lb clean
 	rm -f SHA256SUMS *.sbom.cdx.json config/packages.chroot/*.deb
 	rm -rf config/bootloaders
+	rm -f config/package-lists/variant.list.chroot config/includes.chroot/usr/lib/cannux/image-variant .build/cannux-variant

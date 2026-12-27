@@ -1,5 +1,6 @@
-# Builds the Cannux test image on every push and pull request, boots it in QEMU, and publishes
-# the ISO, its software bill of materials (SBOM) and checksums as downloadable artifacts.
+# Builds the Cannux test images on every push and pull request, one job per variant (variants/),
+# boots each in QEMU, and publishes the ISOs, their software bills of materials (SBOM) and
+# checksums as downloadable artifacts.
 #
 # Test images are NOT signed: release signing never happens on GitHub-hosted runners.
 # All build logic is in the Makefile and scripts/; this file only calls them.
@@ -20,8 +21,16 @@ concurrency:
 
 jobs:
   build:
+    name: build (${{ matrix.variant }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      # One variant failing shouldn't hide whether the other works.
+      fail-fast: false
+      matrix:
+        variant: [minimal, desktop]
+    env:
+      VARIANT: ${{ matrix.variant }}
     container:
       image: debian:trixie
       # live-build needs root, loop devices and mounts; QEMU uses /dev/kvm when the runner has it.
@@ -45,6 +54,7 @@ jobs:
           hash=$(git rev-parse --short=7 HEAD)
           echo "CANNUX_VERSION=$(cat RELEASE)-dev+git${hash}" >> "$GITHUB_ENV"
 
+      # make reads VARIANT from the environment.
       - name: Build
         run: make build
 
@@ -57,7 +67,7 @@ jobs:
       - name: Upload the image
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: cannux-${{ env.CANNUX_VERSION }}-amd64
+          name: cannux-${{ matrix.variant }}-${{ env.CANNUX_VERSION }}-amd64
           path: |
             *.hybrid.iso
             *.sbom.cdx.json
@@ -69,7 +79,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: logs-${{ github.run_id }}
+          name: logs-${{ matrix.variant }}-${{ github.run_id }}
           path: |
             build.log
             boot.log

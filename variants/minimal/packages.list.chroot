@@ -1,0 +1,3 @@
+# The minimal variant: the Cannux base system with no desktop, managed by systemd-networkd. This is
+# the image CI boot-tests on every push. Everything it needs is in config/package-lists/, which
+# every variant shares, so there is nothing to add here.

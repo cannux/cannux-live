@@ -13,7 +13,7 @@
   <a href="https://cannux.ca/fr/">Français</a>
 </p>
 
-> **Status: test images.** Every push builds an unsigned Debian 13 test image and boot-tests it. There's no desktop or installer yet, and test images are not for everyday use.
+> **Status: test images.** Every push builds two unsigned Debian 13 test images, minimal and desktop, and boot-tests both. There's no desktop environment or installer yet, and test images are not for everyday use.
 
 ## What it is
 
@@ -25,9 +25,16 @@ All build logic lives in plain scripts. The CI workflow files only call them, so
 
 ### Download a test image
 
-Open the latest successful [**Build ISO** run](https://github.com/cannux/cannux-live/actions/workflows/build.yml) and download the `cannux-…-amd64` artifact. It contains the ISO, its software bill of materials (`.sbom.cdx.json`, CycloneDX) and `SHA256SUMS`. Artifacts are kept for 14 days.
+Open the latest successful [**Build ISO** run](https://github.com/cannux/cannux-live/actions/workflows/build.yml) and download a `cannux-minimal-…-amd64` or `cannux-desktop-…-amd64` artifact. Each contains the ISO, its software bill of materials (`.sbom.cdx.json`, CycloneDX) and `SHA256SUMS`. Artifacts are kept for 14 days.
 
-Try it in a virtual machine, or write it to a USB stick. It boots to a text console in English (French locale available), as user `cannux`.
+Try it in a virtual machine, or write it to a USB stick. Both boot to a text console in English (French locale available), as user `cannux`.
+
+| Variant | What's in it |
+| --- | --- |
+| **minimal** | The Cannux base system, with systemd-networkd and the boot messages on screen. |
+| **desktop** | The same, plus NetworkManager and Tuque's boot screen. The desktop environment and the installer are added once the default desktop is chosen (decision 0002). |
+
+Each variant is described in [`variants/`](variants/README.md).
 
 **What test images are, and aren't:**
 
@@ -46,10 +53,13 @@ make sbom checksums
 make test                           # boots the ISO in QEMU
 ```
 
+That builds the minimal variant. For another one, add `VARIANT=desktop` to each command, and run `make clean` first when switching.
+
 | File | What it does |
 | --- | --- |
 | `auto/config` | The live-build configuration: Debian 13, amd64, packages from `deb.debian.org` |
-| `config/package-lists/` | The packages in the image |
+| `config/package-lists/` | The packages every variant has |
+| `variants/` | What each variant adds: its packages (see `variants/README.md`) |
 | `config/hooks/` | Small setup steps run inside the image (locales, the boot check) |
 | `packages/sources` | Cannux's own packages, each pinned to an exact commit of its repository |
 | `scripts/build-packages.sh` | Builds those packages from source for the image |
@@ -65,8 +75,8 @@ make test                           # boots the ISO in QEMU
 
 ### Checks
 
-- **Build ISO** runs on every push and pull request: build, SBOM, checksums, then a QEMU boot test. The boot test starts the image's own kernel and initrd directly with a serial console, and passes when the system writes `CANNUX-BOOT-OK` once fully started. It does not yet test the boot menu.
-- **Reproducibility** runs weekly and on demand: two clean builds of the same commit, compared byte for byte. Builds fetch packages from the live Debian mirror, so the two builds run back to back.
+- **Build ISO** runs on every push and pull request, once per variant: build, SBOM, checksums, then a QEMU boot test. The boot test starts the image's own kernel and initrd directly with a serial console, and passes when the system writes `CANNUX-BOOT-OK` once fully started. It does not yet test the boot menu.
+- **Reproducibility** runs weekly and on demand, once per variant: two clean builds of the same commit, compared byte for byte. Builds fetch packages from the live Debian mirror, so the two builds run back to back.
 
 ## Contributing
 
@@ -85,7 +95,7 @@ Contributions are welcome. Please read the [contributing guide](https://github.c
 
 **cannux-live** : Configuration live-build de l'image ISO d'installation de Cannux, compilée et testée publiquement.
 
-> **État : images de test.** Chaque envoi produit une image de test Debian 13 non signée, puis la teste au démarrage. Il n'y a pas encore de bureau ni d'installateur, et les images de test ne sont pas destinées à un usage courant.
+> **État : images de test.** Chaque envoi produit deux images de test Debian 13 non signées, minimale et bureau, puis les teste au démarrage. Il n'y a pas encore d'environnement de bureau ni d'installateur, et les images de test ne sont pas destinées à un usage courant.
 
 #### Description
 
@@ -95,7 +105,7 @@ Toute la logique de compilation se trouve dans des scripts simples. Les fichiers
 
 #### Utilisation
 
-Ouvrez la plus récente exécution réussie de [**Build ISO**](https://github.com/cannux/cannux-live/actions/workflows/build.yml) et téléchargez l'artefact `cannux-…-amd64`. Il contient l'image ISO, sa nomenclature logicielle (`.sbom.cdx.json`, CycloneDX) et `SHA256SUMS`. Les artefacts sont conservés 14 jours. L'image démarre sur une console texte en anglais (la langue française est disponible), avec l'utilisateur `cannux`.
+Ouvrez la plus récente exécution réussie de [**Build ISO**](https://github.com/cannux/cannux-live/actions/workflows/build.yml) et téléchargez un artefact `cannux-minimal-…-amd64` ou `cannux-desktop-…-amd64`. Chacun contient l'image ISO, sa nomenclature logicielle (`.sbom.cdx.json`, CycloneDX) et `SHA256SUMS`. Les artefacts sont conservés 14 jours. Les deux images démarrent sur une console texte en anglais (la langue française est disponible), avec l'utilisateur `cannux`. La variante **minimal** est le système de base de Cannux, avec systemd-networkd et les messages de démarrage à l'écran. La variante **desktop** y ajoute NetworkManager et l'écran de démarrage de Tuque; l'environnement de bureau et l'installateur s'ajouteront une fois le bureau par défaut choisi (décision 0002). Chaque variante est décrite dans [`variants/`](variants/README.md).
 
 **Ce que sont les images de test, et ce qu'elles ne sont pas :**
 
@@ -112,7 +122,9 @@ make sbom checksums
 make test                           # démarre l'image dans QEMU
 ```
 
-**Vérifications :** le flux **Build ISO** s'exécute à chaque envoi et demande de tirage : compilation, nomenclature, sommes de contrôle, puis test de démarrage dans QEMU. Le flux **Reproducibility** s'exécute chaque semaine et sur demande : deux compilations propres du même commit, comparées octet par octet.
+Cela compile la variante minimale. Pour une autre, ajoutez `VARIANT=desktop` à chaque commande, et lancez `make clean` avant de changer de variante.
+
+**Vérifications :** le flux **Build ISO** s'exécute à chaque envoi et demande de tirage, pour chaque variante : compilation, nomenclature, sommes de contrôle, puis test de démarrage dans QEMU. Le flux **Reproducibility** s'exécute chaque semaine et sur demande, pour chaque variante : deux compilations propres du même commit, comparées octet par octet.
 
 #### Contribuer
 

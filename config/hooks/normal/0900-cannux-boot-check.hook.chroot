@@ -4,6 +4,4 @@
 set -e
 systemctl enable cannux-boot-check.service
 
-# Wired networking with DHCP for the test image (config/includes.chroot/etc/systemd/network/).
-# systemd-networkd is part of Debian 13's systemd. The desktop will use NetworkManager instead.
-systemctl enable systemd-networkd.service
+# The network manager for each variant is enabled in 0300-cannux-networking.

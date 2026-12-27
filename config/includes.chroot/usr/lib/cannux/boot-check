@@ -5,6 +5,8 @@
 # CANNUX-BOOT-FAIL with the reason.
 user=cannux
 out=/dev/ttyS0
+# minimal or desktop (variants/), written by make config.
+variant=$(cat /usr/lib/cannux/image-variant 2>/dev/null)
 state=$(systemctl is-system-running 2>/dev/null)
 
 fail() {
@@ -16,6 +18,7 @@ fail() {
 # shellcheck disable=SC1091
 id=$(. /etc/os-release && echo "$ID")
 [ "$id" = cannux ] || fail "os-release says ID=$id, not cannux"
+case "$variant" in minimal|desktop) ;; *) fail "unknown image variant '$variant'" ;; esac
 [ "$(readlink /etc/dpkg/origins/default)" = cannux ] || fail "the dpkg vendor is not Cannux"
 [ "$(readlink -f /usr/share/desktop-base/active-theme)" = /usr/share/desktop-base/cannux-theme ] || fail "the Cannux theme is not the active desktop theme"
 getent passwd "$user" >/dev/null || fail "user $user does not exist"
@@ -25,13 +28,6 @@ systemd-analyze cat-config systemd/resolved.conf | grep -q 'protected.canadiansh
 systemctl is-active --quiet systemd-resolved || fail "systemd-resolved is not running"
 systemctl is-enabled --quiet cannux-dns-watchdog.timer || fail "the DNS watchdog timer is not enabled"
 [ -x /usr/libexec/cannux/dns-watchdog ] || fail "the DNS watchdog is not executable"
-# While Shield is in use (no fallback file from the watchdog), no link with DNS servers of its own
-# may be a DNS default route, or public names would go to the network's DNS too (decision 0006).
-if [ ! -e /run/systemd/resolved.conf.d/60-cannux-network-dns.conf ]; then
-    for link in $(resolvectl dns 2>/dev/null | sed -n 's/^Link [0-9]* (\([^)]*\)): *[^ ].*$/\1/p'); do
-        resolvectl default-route "$link" 2>/dev/null | grep -q ': no$' || fail "link $link is a DNS default route while Canadian Shield is in use"
-    done
-fi
 # With NetworkManager (on the desktop), the watchdog also runs whenever a connection changes. The
 # dispatcher skips scripts that aren't executable or are writable by others, hence the exact mode.
 [ "$(stat -c %a /usr/lib/NetworkManager/dispatcher.d/90-cannux-dns 2>/dev/null)" = 755 ] || fail "the NetworkManager dispatcher script for DNS is missing or not mode 755"
@@ -90,10 +86,52 @@ sysctl_is fs.protected_hardlinks 1
 sysctl_is net.ipv4.conf.all.accept_source_route 0
 sysctl_is net.ipv6.conf.all.accept_source_route 0
 sysctl_is net.ipv4.tcp_syncookies 1
-# One network manager: systemd-networkd, with no second DHCP client beside it.
-systemctl is-active --quiet systemd-networkd || fail "systemd-networkd is not running"
+# One network manager, with no second DHCP client beside it: systemd-networkd in the minimal
+# variant, NetworkManager in the desktop variant (config/hooks/normal/0300-cannux-networking).
+if [ "$variant" = desktop ]; then
+    systemctl is-active --quiet NetworkManager || fail "NetworkManager is not running"
+    ! systemctl is-active --quiet systemd-networkd || fail "systemd-networkd is running beside NetworkManager"
+    # NetworkManager must manage the network card the live system lists, not leave it alone
+    # (50-cannux-live.conf). Give it a moment to connect after startup.
+    tries=0
+    until nmcli -t -f TYPE,STATE device 2>/dev/null | grep -q '^ethernet:connected'; do
+        tries=$((tries + 1))
+        [ "$tries" -le 30 ] || fail "NetworkManager has not connected the wired network: $(nmcli -t -f DEVICE,TYPE,STATE device 2>&1 | tr '\n' ' ')"
+        sleep 1
+    done
+    manager=NetworkManager
+else
+    systemctl is-active --quiet systemd-networkd || fail "systemd-networkd is not running"
+    manager=systemd-networkd
+fi
 if pgrep -x dhcpcd >/dev/null || pgrep -x dhclient >/dev/null; then
-    fail "another DHCP client is running beside systemd-networkd"
+    fail "another DHCP client is running beside $manager"
+fi
+# While Shield is in use (no fallback file from the watchdog), no link with DNS servers of its own
+# may be a DNS default route, or public names would go to the network's DNS too (decision 0006).
+# Checked after the network is up. NetworkManager marks a link as a default route each time it
+# connects, and the dispatcher script resets it within a second or so, so allow a few seconds.
+dns_default_route() {  # prints the first link that is a DNS default route while Shield is in use
+    [ -e /run/systemd/resolved.conf.d/60-cannux-network-dns.conf ] && return
+    for link in $(resolvectl dns 2>/dev/null | sed -n 's/^Link [0-9]* (\([^)]*\)): *[^ ].*$/\1/p'); do
+        resolvectl default-route "$link" 2>/dev/null | grep -q ': no$' || { echo "$link"; return; }
+    done
+}
+tries=0
+while link=$(dns_default_route) && [ -n "$link" ]; do
+    tries=$((tries + 1))
+    [ "$tries" -le 10 ] || fail "link $link is a DNS default route while Canadian Shield is in use"
+    sleep 1
+done
+# Tuque's boot screen in the desktop variant (config/hooks/normal/0500-cannux-boot-screen): the
+# Cannux theme must be selected and inside the initramfs, where Plymouth runs from.
+if [ "$variant" = desktop ]; then
+    [ "$(plymouth-set-default-theme 2>/dev/null)" = cannux ] || fail "the Plymouth theme is not cannux"
+    initrd=/run/live/medium/live/initrd.img
+    if [ -f "$initrd" ]; then
+        lsinitramfs "$initrd" | grep -q 'usr/share/plymouth/themes/cannux/cannux.plymouth' \
+            || fail "the Cannux Plymouth theme is not in the initramfs"
+    fi
 fi
 # Without the system bus, systemctl, localectl and other tools fail for normal users.
 [ -S /run/dbus/system_bus_socket ] || fail "the system D-Bus is not running"

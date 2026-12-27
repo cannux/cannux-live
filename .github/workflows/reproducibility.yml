@@ -12,8 +12,15 @@ permissions:
 
 jobs:
   rebuild:
+    name: rebuild (${{ matrix.variant }})
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [minimal, desktop]
+    env:
+      VARIANT: ${{ matrix.variant }}
     container:
       image: debian:trixie
       options: --privileged
@@ -37,7 +44,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: reproducibility-report-${{ github.run_id }}
+          name: reproducibility-report-${{ matrix.variant }}-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/repro/diffoscope.txt
             ${{ runner.temp }}/repro/changed

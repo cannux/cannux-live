@@ -1,16 +1,38 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# One network manager only: systemd-networkd (config/includes.chroot/etc/systemd/network/).
+# One network manager only: systemd-networkd in the minimal variant, NetworkManager in the desktop
+# variant (variants/). The variant's name is in /usr/lib/cannux/image-variant, written by make config.
 #
 # Debian's bootstrap installs ifupdown as a base package, and the live system writes an
 # "allow-hotplug ... inet dhcp" entry for each interface at boot, so ifupdown would start dhcpcd on
-# the same interface as systemd-networkd: two DHCP leases, and two programs managing routes and DNS.
-# Nothing else in the image needs them. dpkg --purge refuses (and fails the build) if something
-# does depend on them, instead of removing more than intended.
+# the same interface as the network manager: two DHCP leases, and two programs managing routes and
+# DNS. Nothing else in the image needs them. dpkg --purge refuses (and fails the build) if something
+# does depend on them, instead of removing more than intended. NetworkManager reads those entries
+# itself (config/includes.chroot/etc/NetworkManager/conf.d/50-cannux-live.conf), without ifupdown.
 set -e
+
+variant=$(cat /usr/lib/cannux/image-variant)
 
 for pkg in ifupdown dhcpcd-base; do
     if dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q 'install ok installed'; then
         dpkg --purge "$pkg"
     fi
 done
+
+case "$variant" in
+    minimal)
+        # Wired networking with DHCP (config/includes.chroot/etc/systemd/network/).
+        systemctl enable systemd-networkd.service
+        ;;
+    desktop)
+        # NetworkManager only: networkd's settings for the minimal variant go, so the two never
+        # both manage the same interface.
+        rm -f /etc/systemd/network/80-cannux-wired.network
+        systemctl disable systemd-networkd.service systemd-networkd.socket 2>/dev/null || true
+        systemctl enable NetworkManager.service
+        ;;
+    *)
+        echo "error: unknown image variant '$variant'" >&2
+        exit 1
+        ;;
+esac

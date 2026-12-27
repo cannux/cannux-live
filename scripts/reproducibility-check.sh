@@ -7,12 +7,15 @@
 # Both builds fetch packages from the Debian mirror, so they must run close together: a package
 # updated on the mirror between the two builds is a real difference, not a build problem.
 #
-# Usage (as root): scripts/reproducibility-check.sh [work-dir]
+# Usage (as root): [VARIANT=desktop] scripts/reproducibility-check.sh [work-dir]
 set -eu
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 work=${1:-$(mktemp -d)}
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git -C "$here" log -1 --format=%ct)}"
+# The image variant to check (variants/), passed on to make.
+export VARIANT="${VARIANT:-minimal}"
+echo "Variant: $VARIANT"
 
 for n in 1 2; do
     rm -rf "$work/build$n"

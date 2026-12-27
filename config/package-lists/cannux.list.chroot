@@ -1,5 +1,5 @@
-# Packages installed in the Cannux test image (live system, no desktop yet).
-# The desktop and its packages are added after decision 0002.
+# Packages every Cannux test image has. Each variant adds its own (variants/*/packages.list.chroot,
+# copied here as variant.list.chroot by make config).
 
 # Cannux: what every Cannux system includes (cannux-defaults), including Canadian time and DNS.
 cannux-minimal

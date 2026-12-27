@@ -1,0 +1,12 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The desktop variant shows Tuque's boot screen: the Plymouth theme from cannux-artwork. The minimal
+# variant has no Plymouth and shows the boot messages, which is what a test image is for.
+#
+# cannux-artwork registers its theme as an alternative, but at a lower priority than other themes,
+# so it is selected explicitly here. -R rebuilds the initramfs, which is where Plymouth runs from.
+set -e
+
+[ "$(cat /usr/lib/cannux/image-variant)" = desktop ] || exit 0
+
+plymouth-set-default-theme -R cannux
