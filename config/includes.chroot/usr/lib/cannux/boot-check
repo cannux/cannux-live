@@ -75,14 +75,27 @@ if [ ! -e /etc/sysctl.d/60-cannux-hardening.conf ]; then
         sysctl_is "$key" "$value"
     done || exit 1
 fi
-# AppArmor (decision 0007): turned on in the kernel, its profiles loaded by apparmor.service, and
-# at least some of them enforcing, so it actually confines programs rather than being on and
-# empty, as it was before cannux-minimal brought in the apparmor package.
+# AppArmor (decision 0007): turned on in the kernel, enabled at start-up, and its profiles valid.
+# AppArmor deliberately doesn't start in live sessions: its rules match file paths, which don't
+# match reliably in a live system's overlay, so apparmor.service skips itself when
+# /run/live/overlay/work exists. In a live session, then, the check is that it was skipped for that
+# reason only, and that every profile compiles, so installed systems will load them. Anywhere
+# else, AppArmor must be running with profiles enforcing.
 [ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)" = Y ] || fail "AppArmor is not enabled in the kernel"
-systemctl is-active --quiet apparmor.service || fail "apparmor.service is not active"
-profiles=/sys/kernel/security/apparmor/profiles
-[ -r "$profiles" ] || fail "AppArmor's profile list ($profiles) is not readable"
-grep -q '(enforce)' "$profiles" || fail "no AppArmor profiles are enforcing ($(wc -l < "$profiles") loaded)"
+systemctl is-enabled --quiet apparmor.service || fail "apparmor.service is not enabled"
+[ -n "$(find /etc/apparmor.d -maxdepth 1 -type f 2>/dev/null)" ] || fail "no AppArmor profiles are installed in /etc/apparmor.d"
+parse=$(apparmor_parser --skip-kernel-load --skip-cache /etc/apparmor.d/ 2>&1) \
+    || fail "AppArmor profiles don't compile: $(printf '%s' "$parse" | tail -n 3 | tr '\n' ' ')"
+if [ -d /run/live/overlay/work ]; then
+    if ! systemctl is-active --quiet apparmor.service; then
+        [ "$(systemctl show -p ConditionResult --value apparmor.service)" = no ] \
+            || fail "apparmor.service didn't start, and not because this is a live session: $(systemctl show -p Result,ExecMainStatus apparmor.service | tr '\n' ' ')"
+    fi
+else
+    systemctl is-active --quiet apparmor.service || fail "apparmor.service is not active: $(systemctl show -p Result,ExecMainStatus,ConditionResult apparmor.service | tr '\n' ' ')- $(journalctl -b -u apparmor.service -o cat --no-pager 2>/dev/null | tail -n 5 | tr '\n' ' ')"
+    profiles=/sys/kernel/security/apparmor/profiles
+    grep -q '(enforce)' "$profiles" 2>/dev/null || fail "no AppArmor profiles are enforcing"
+fi
 # Settings Cannux relies on Debian, systemd or the kernel for: a change upstream fails here.
 sysctl_is kernel.dmesg_restrict 1
 sysctl_is kernel.unprivileged_bpf_disabled 2
