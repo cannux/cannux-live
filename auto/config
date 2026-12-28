@@ -12,6 +12,10 @@ set -e
 : "${DEBIAN_SECURITY_MIRROR:=http://security.debian.org/debian-security/}"
 : "${CANNUX_VARIANT:=minimal}"
 
+# --firmware-chroot false: live-build would otherwise add every firmware package in Debian's
+# non-free-firmware area. Firmware comes from the cannux-firmware package instead, in the desktop
+# variant only, so the list is in one reviewable place (decisions 0008 and 0009).
+#
 # --uefi-secure-boot enable: use Debian's signed shim and GRUB, and fail the build if they're
 # missing. The default, auto, silently falls back to an unsigned GRUB, which PCs with Secure Boot
 # on refuse to start. scripts/secure-boot-test.sh checks the result.
@@ -47,6 +51,7 @@ lb config noauto \
   --debian-installer none \
   --memtest none \
   --firmware-binary false \
+  --firmware-chroot false \
   --iso-application "Cannux" \
   --iso-publisher "Cannux project; https://cannux.ca" \
   --iso-volume "CANNUX ${CANNUX_VERSION}" \

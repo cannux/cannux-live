@@ -1,12 +1,11 @@
-# The desktop variant, added to the packages every variant has (config/package-lists/).
+# The desktop variant: the Cannux desktop edition (decision 0008), on top of the packages every
+# variant has (config/package-lists/).
 
-# NetworkManager manages the network on desktops: Wi-Fi, VPNs and network changes for people who
-# aren't administrators. cannux-settings keeps Cannux's DNS settings working with it (decision 0006).
-network-manager
+# cannux-desktop: NetworkManager, PipeWire, power profiles, Bluetooth, printing, Firefox ESR and
+# Chromium, and Tuque's boot screen. cannux-firmware: firmware for common hardware and CPU
+# microcode (decision 0009); listed here because the image is built without recommended packages.
+cannux-desktop
+cannux-firmware
 
-# Tuque's boot screen (theme from cannux-artwork). plymouth-label draws the text.
-plymouth
-plymouth-label
-
-# The desktop itself, and the installer (calamares-settings-cannux), are added here once the
-# default desktop is chosen (decision 0002).
+# The desktop environment itself, and the installer (calamares-settings-cannux), are added here
+# once the default desktop is chosen (decision 0002).

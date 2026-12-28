@@ -128,6 +128,29 @@ fi
 if pgrep -x dhcpcd >/dev/null || pgrep -x dhclient >/dev/null; then
     fail "another DHCP client is running beside $manager"
 fi
+# The edition's packages (decision 0008) and firmware (decision 0009). The minimal image must not
+# pick up the desktop's packages (scripts/build-packages.sh leaves them out).
+installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'; }
+if [ "$variant" = desktop ]; then
+    for pkg in cannux-desktop cannux-firmware firefox-esr chromium cups bluez pipewire power-profiles-daemon; do
+        installed "$pkg" || fail "$pkg is not installed in the desktop image"
+    done
+    systemctl is-enabled --quiet cups.service 2>/dev/null || systemctl is-enabled --quiet cups.socket \
+        || fail "printing (CUPS) is not enabled"
+    systemctl is-enabled --quiet bluetooth.service || fail "Bluetooth is not enabled"
+    systemctl is-active --quiet avahi-daemon.service || fail "avahi-daemon (printer discovery) is not running"
+    nft list chain inet cannux input 2>/dev/null | grep -q 'udp dport 5353' \
+        || fail "the firewall doesn't let in mDNS, so printers won't be found"
+    # CPU microcode for both brands, and some of the Wi-Fi firmware.
+    for dir in /usr/lib/firmware/amd-ucode /usr/lib/firmware/intel-ucode; do
+        [ -n "$(ls -A "$dir" 2>/dev/null)" ] || fail "CPU microcode is missing: $dir is empty"
+    done
+    ls /usr/lib/firmware/iwlwifi-* >/dev/null 2>&1 || fail "Intel Wi-Fi firmware is missing"
+else
+    for pkg in cannux-desktop cannux-firmware; do
+        ! installed "$pkg" || fail "$pkg, for the desktop image, is installed in the $variant image"
+    done
+fi
 # While Shield is in use (no fallback file from the watchdog), no link with DNS servers of its own
 # may be a DNS default route, or public names would go to the network's DNS too (decision 0006).
 # Checked after the network is up. NetworkManager marks a link as a default route each time it

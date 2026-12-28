@@ -45,6 +45,9 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             live-build xorriso qemu-system-x86 ovmf python3 make git ca-certificates dpkg-dev librsvg2-bin
+          # GitHub's runners have no IPv6. live-build downloads some files with wget, which gives up
+          # if a mirror's name resolves only to IPv6 addresses, instead of trying IPv4.
+          echo 'prefer-family = IPv4' >> /etc/wgetrc
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
