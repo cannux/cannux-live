@@ -19,6 +19,7 @@ config/bootloaders/
 SHA256SUMS
 build.log
 boot.log
+secure-boot.log
 # Written by make config for the variant being built (variants/)
 config/package-lists/variant.list.chroot
 config/includes.chroot/usr/lib/cannux/image-variant

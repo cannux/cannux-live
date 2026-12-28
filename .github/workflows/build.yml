@@ -44,7 +44,7 @@ jobs:
           sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
           apt-get update
           apt-get install -y --no-install-recommends \
-            live-build xorriso qemu-system-x86 python3 make git ca-certificates dpkg-dev librsvg2-bin
+            live-build xorriso qemu-system-x86 ovmf python3 make git ca-certificates dpkg-dev librsvg2-bin
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -63,6 +63,11 @@ jobs:
 
       - name: Boot test
         run: make test
+
+      # The same ISO again, through UEFI firmware with Secure Boot enforced and Microsoft's keys
+      # enrolled, as on most PCs: shim, GRUB and the kernel must all be properly signed.
+      - name: Secure Boot test
+        run: make test-secure-boot
 
       - name: Upload the image
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -83,6 +88,7 @@ jobs:
           path: |
             build.log
             boot.log
+            secure-boot.log
             *.packages
           retention-days: 14
           if-no-files-found: ignore

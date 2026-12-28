@@ -28,7 +28,7 @@ endif
 ISO   = cannux-$(VARIANT)-$(CANNUX_VERSION)-amd64.hybrid.iso
 SBOM  = cannux-$(VARIANT)-$(CANNUX_VERSION)-amd64.sbom.cdx.json
 
-.PHONY: all config packages build test sbom checksums clean bootloaders
+.PHONY: all config packages build test test-secure-boot sbom checksums clean bootloaders
 
 all: build sbom checksums
 
@@ -66,6 +66,10 @@ build: config packages bootloaders
 
 test:
 	sh scripts/boot-test.sh $(ISO)
+
+# Boots the ISO through UEFI firmware with Secure Boot enforced (needs the ovmf package).
+test-secure-boot:
+	sh scripts/secure-boot-test.sh $(ISO)
 
 # live-build writes the installed-package list next to the ISO.
 PACKAGES = $(firstword $(wildcard cannux-$(VARIANT)-$(CANNUX_VERSION)-amd64*.packages))

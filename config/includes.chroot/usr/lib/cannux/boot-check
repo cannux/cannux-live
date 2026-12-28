@@ -75,6 +75,14 @@ if [ ! -e /etc/sysctl.d/60-cannux-hardening.conf ]; then
         sysctl_is "$key" "$value"
     done || exit 1
 fi
+# AppArmor (decision 0007): turned on in the kernel, its profiles loaded by apparmor.service, and
+# at least some of them enforcing, so it actually confines programs rather than being on and
+# empty, as it was before cannux-minimal brought in the apparmor package.
+[ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)" = Y ] || fail "AppArmor is not enabled in the kernel"
+systemctl is-active --quiet apparmor.service || fail "apparmor.service is not active"
+profiles=/sys/kernel/security/apparmor/profiles
+[ -r "$profiles" ] || fail "AppArmor's profile list ($profiles) is not readable"
+grep -q '(enforce)' "$profiles" || fail "no AppArmor profiles are enforcing ($(wc -l < "$profiles") loaded)"
 # Settings Cannux relies on Debian, systemd or the kernel for: a change upstream fails here.
 sysctl_is kernel.dmesg_restrict 1
 sysctl_is kernel.unprivileged_bpf_disabled 2
@@ -148,4 +156,19 @@ for group in $groups; do
     id -nG "$user" | tr ' ' '\n' | grep -qx "$group" || fail "user $user is not in the $group group"
 done
 
-echo "CANNUX-BOOT-OK $(uname -r) $state" > "$out"
+# Secure Boot: reported on the result line, which scripts/secure-boot-test.sh reads. With it on,
+# Debian's kernel locks itself down ("integrity": no unsigned modules, no writing to kernel
+# memory); a kernel that didn't would be a broken boot chain.
+secureboot=bios
+if [ -d /sys/firmware/efi ]; then
+    secureboot=off
+    sbvar=/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c
+    # The variable is 4 bytes of attributes, then the value: 1 when Secure Boot is on.
+    if [ -r "$sbvar" ] && [ "$(od -An -t u1 -j 4 -N 1 "$sbvar" | tr -d ' ')" = 1 ]; then
+        secureboot=on
+        grep -q '\[integrity\]\|\[confidentiality\]' /sys/kernel/security/lockdown 2>/dev/null \
+            || fail "Secure Boot is on but the kernel is not locked down: $(cat /sys/kernel/security/lockdown 2>&1)"
+    fi
+fi
+
+echo "CANNUX-BOOT-OK $(uname -r) $state secureboot=$secureboot" > "$out"

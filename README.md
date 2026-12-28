@@ -75,7 +75,7 @@ That builds the minimal variant. For another one, add `VARIANT=desktop` to each 
 
 ### Checks
 
-- **Build ISO** runs on every push and pull request, once per variant: build, SBOM, checksums, then a QEMU boot test. The boot test starts the image's own kernel and initrd directly with a serial console, and passes when the system writes `CANNUX-BOOT-OK` once fully started. It does not yet test the boot menu.
+- **Build ISO** runs on every push and pull request, once per variant: build, SBOM, checksums, then two QEMU boot tests. The first loads the kernel directly; the second boots the ISO through UEFI firmware with Secure Boot enforced and Microsoft's keys enrolled, as on most PCs, so shim, GRUB and the kernel must all be properly signed (`make test-secure-boot`, needs the `ovmf` package). The boot test starts the image's own kernel and initrd directly with a serial console, and passes when the system writes `CANNUX-BOOT-OK` once fully started. It does not yet test the boot menu.
 - **Reproducibility** runs weekly and on demand, once per variant: two clean builds of the same commit, compared byte for byte. Builds fetch packages from the live Debian mirror, so the two builds run back to back.
 
 ## Contributing
@@ -124,7 +124,7 @@ make test                           # démarre l'image dans QEMU
 
 Cela compile la variante minimale. Pour une autre, ajoutez `VARIANT=desktop` à chaque commande, et lancez `make clean` avant de changer de variante.
 
-**Vérifications :** le flux **Build ISO** s'exécute à chaque envoi et demande de tirage, pour chaque variante : compilation, nomenclature, sommes de contrôle, puis test de démarrage dans QEMU. Le flux **Reproducibility** s'exécute chaque semaine et sur demande, pour chaque variante : deux compilations propres du même commit, comparées octet par octet.
+**Vérifications :** le flux **Build ISO** s'exécute à chaque envoi et demande de tirage, pour chaque variante (il démarre aussi l'image avec le démarrage sécurisé, Secure Boot, imposé, comme sur la plupart des PC : `make test-secure-boot`) : compilation, nomenclature, sommes de contrôle, puis test de démarrage dans QEMU. Le flux **Reproducibility** s'exécute chaque semaine et sur demande, pour chaque variante : deux compilations propres du même commit, comparées octet par octet.
 
 #### Contribuer
 
