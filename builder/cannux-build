@@ -60,6 +60,12 @@ exec > >(tee -a "$log") 2>&1
 echo "cannux-builder: $editions from $REF (boot test: $BOOT_TEST, Secure Boot test: $SECURE_BOOT_TEST)"
 echo "log: $log"
 
+# Like CI, start from Debian's current package lists and build tools: the image ships without the
+# lists, and building Cannux's packages installs their build dependencies from Debian.
+echo "updating the build tools from Debian"
+apt-get update -qq
+DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -qq >/dev/null
+
 # Builds run at the lowest CPU and disk priority, so other containers come first.
 low() { nice -n 19 ionice -c 3 -t "$@"; }
 
