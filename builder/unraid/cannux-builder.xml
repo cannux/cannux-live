@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!-- Unraid template for cannux-builder. See builder/README.md in cannux-live. -->
+<Container version="2">
+  <Name>cannux-builder</Name>
+  <Repository>ghcr.io/cannux/cannux-builder:latest</Repository>
+  <Registry>https://github.com/cannux/cannux-live/pkgs/container/cannux-builder</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>true</Privileged>
+  <Support>https://github.com/cannux/cannux-live/issues</Support>
+  <Project>https://cannux.ca/</Project>
+  <Overview>Builds Cannux test images on this server, the same way Cannux's CI does. Press Start: it builds the edition and commit set below, boot-tests it, copies the ISO to the ISO folder, removes old builds, and stops by itself. The log shows progress. It runs privileged, as image builds need to, at the lowest CPU and disk priority so other containers come first.</Overview>
+  <Category>Tools: Other:</Category>
+  <WebUI/>
+  <TemplateURL>https://raw.githubusercontent.com/cannux/cannux-live/main/builder/unraid/cannux-builder.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/cannux/cannux-artwork/main/branding/github/cannux-avatar.png</Icon>
+  <ExtraParams>--cpu-shares=128</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <Config Name="Build folder" Target="/build" Default="/mnt/cache/appdata/cannux-builder" Mode="rw" Description="Checkouts, live-build's package cache and logs (several GB per edition). Must be a pool or disk path such as /mnt/cache/..., never /mnt/user/...: the build needs device files and hard links, which user shares don't support." Type="Path" Display="always" Required="true" Mask="false">/mnt/cache/appdata/cannux-builder</Config>
+  <Config Name="ISO folder" Target="/out" Default="/mnt/user/isos" Mode="rw" Description="Where finished images go: cannux-EDITION-COMMIT.iso with checksums and SBOM, and cannux-EDITION-latest.iso for a test VM to point at." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/isos</Config>
+  <Config Name="Edition" Target="EDITION" Default="desktop|minimal|all" Mode="" Description="Which edition to build, or all for both." Type="Variable" Display="always" Required="true" Mask="false">desktop</Config>
+  <Config Name="Commit or branch" Target="REF" Default="main" Mode="" Description="The cannux-live branch, tag or commit to build." Type="Variable" Display="always" Required="true" Mask="false">main</Config>
+  <Config Name="Boot test" Target="BOOT_TEST" Default="true|false" Mode="" Description="Boot each image in QEMU and check it, as CI does (about 2 minutes, 2 GB of RAM)." Type="Variable" Display="always" Required="true" Mask="false">true</Config>
+  <Config Name="Secure Boot test" Target="SECURE_BOOT_TEST" Default="false|true" Mode="" Description="Also boot each image with Secure Boot enforced." Type="Variable" Display="always" Required="true" Mask="false">false</Config>
+  <Config Name="Builds to keep" Target="KEEP_ISOS" Default="3" Mode="" Description="How many builds of each edition to keep in the ISO folder (0 keeps all)." Type="Variable" Display="always" Required="true" Mask="false">3</Config>
+  <Config Name="Repository" Target="REPO" Default="https://github.com/cannux/cannux-live.git" Mode="" Description="The cannux-live repository to build, for testing a fork." Type="Variable" Display="advanced" Required="true" Mask="false">https://github.com/cannux/cannux-live.git</Config>
+</Container>

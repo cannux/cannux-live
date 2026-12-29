@@ -1,0 +1,114 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# cannux-builder's entry point: builds Cannux images from cannux-live the same way CI does,
+# copies them to /out, and exits. Settings come from the environment (the Unraid template's
+# fields):
+#
+#   EDITION           desktop, minimal or all (default: desktop)
+#   REF               the cannux-live branch, tag or commit to build (default: main)
+#   BOOT_TEST         true to boot-test each image in QEMU, as CI does (default: true)
+#   SECURE_BOOT_TEST  true to also boot it with Secure Boot enforced (default: false)
+#   KEEP_ISOS         how many builds of each edition to keep in /out (default: 3; 0 keeps all)
+#   REPO              the repository to build (default: https://github.com/cannux/cannux-live.git)
+#
+# /build keeps a checkout per edition, live-build's package cache and the logs, so later
+# builds are faster. Each image goes to /out as cannux-<edition>-<commit>.iso, with its
+# checksums and SBOM, and as cannux-<edition>-latest.iso, replaced by a rename so a VM
+# using it keeps its old copy until it restarts.
+
+set -euo pipefail
+
+EDITION=${EDITION:-desktop}
+REF=${REF:-main}
+BOOT_TEST=${BOOT_TEST:-true}
+SECURE_BOOT_TEST=${SECURE_BOOT_TEST:-false}
+KEEP_ISOS=${KEEP_ISOS:-3}
+REPO=${REPO:-https://github.com/cannux/cannux-live.git}
+BUILD_DIR=${CANNUX_BUILD_DIR:-/build}
+OUT_DIR=${CANNUX_OUT_DIR:-/out}
+
+die() { echo "error: $*" >&2; exit 1; }
+
+case $EDITION in
+    minimal|desktop) editions=$EDITION ;;
+    all) editions="minimal desktop" ;;
+    *) die "EDITION must be desktop, minimal or all, not '$EDITION'" ;;
+esac
+case $KEEP_ISOS in ''|*[!0-9]*) die "KEEP_ISOS must be a number, not '$KEEP_ISOS'" ;; esac
+for v in BOOT_TEST SECURE_BOOT_TEST; do
+    case ${!v} in true|false) ;; *) die "$v must be true or false, not '${!v}'" ;; esac
+done
+{ [ -d "$BUILD_DIR" ] && [ -d "$OUT_DIR" ]; } || die "$BUILD_DIR and $OUT_DIR must be mounted"
+
+# live-build needs device files and hard links, which Unraid's user shares (/mnt/user, a FUSE
+# filesystem) don't support: the build folder must be on a pool or disk path.
+case $(stat -f -c %T "$BUILD_DIR") in
+    fuse*) die "the build folder is on a user share (/mnt/user/...); map it to a pool path such as /mnt/cache/appdata/cannux-builder" ;;
+esac
+# ...and it needs to run privileged, to mount filesystems while it makes the image.
+probe=$(mktemp -d)
+if ! mount -t tmpfs none "$probe" 2>/dev/null; then
+    rmdir "$probe"
+    die "the container isn't privileged; turn on Privileged in its settings"
+fi
+umount "$probe"; rmdir "$probe"
+
+mkdir -p "$BUILD_DIR/logs" "$BUILD_DIR/work"
+log="$BUILD_DIR/logs/$(date +%Y%m%d-%H%M%S).log"
+exec > >(tee -a "$log") 2>&1
+echo "cannux-builder: $editions from $REF (boot test: $BOOT_TEST, Secure Boot test: $SECURE_BOOT_TEST)"
+echo "log: $log"
+
+# Builds run at the lowest CPU and disk priority, so other containers come first.
+low() { nice -n 19 ionice -c 3 -t "$@"; }
+
+# Keeps the newest $KEEP_ISOS builds of an edition in /out, with their checksums and SBOMs.
+prune() {
+    local edition=$1 old
+    [ "$KEEP_ISOS" -gt 0 ] || return 0
+    # Files are named cannux-<edition>-<12-character commit>.iso; the latest copy is kept.
+    # shellcheck disable=SC2012  # the names are ours, without spaces
+    ls -t "$OUT_DIR"/cannux-"$edition"-????????????.iso 2>/dev/null | tail -n +$((KEEP_ISOS + 1)) |
+        while read -r old; do
+            echo "removing old build ${old##*/}"
+            rm -f "$old" "${old%.iso}.SHA256SUMS" "${old%.iso}.sbom.cdx.json"
+        done
+}
+
+for v in $editions; do
+    d=$BUILD_DIR/work/$v
+    echo "== $v"
+    [ -d "$d/.git" ] || git clone -q "$REPO" "$d"
+    cd "$d"
+    git fetch -q --force --tags origin '+refs/heads/*:refs/remotes/origin/*'
+    commit=$(git rev-parse -q --verify "origin/$REF^{commit}" || git rev-parse -q --verify "$REF^{commit}") \
+        || die "$REF is not a branch, tag or commit of $REPO"
+    # Undo the last build, but keep live-build's package cache.
+    [ ! -f Makefile ] || VARIANT=$v make -s clean || true
+    git checkout -q --force --detach "$commit"
+    git clean -q -fdx -e /cache/
+    echo "commit $(git log -1 --format='%h %s')"
+
+    export VARIANT=$v
+    low make build
+    low make sbom checksums
+    if [ "$BOOT_TEST" = true ] || [ "$SECURE_BOOT_TEST" = true ]; then low make test; fi
+    if [ "$SECURE_BOOT_TEST" = true ]; then low make test-secure-boot; fi
+
+    short=$(git rev-parse --short=12 HEAD)
+    iso=$(ls cannux-"$v"-*.iso)
+    name=cannux-$v-$short
+    cp "$iso" "$OUT_DIR/$name.iso"
+    cp SHA256SUMS "$OUT_DIR/$name.SHA256SUMS"
+    cp ./*.sbom.cdx.json "$OUT_DIR/$name.sbom.cdx.json"
+    cp "$iso" "$OUT_DIR/.cannux-$v-latest.iso.tmp"
+    mv -f "$OUT_DIR/.cannux-$v-latest.iso.tmp" "$OUT_DIR/cannux-$v-latest.iso"
+    # Unraid's shares are owned by nobody:users.
+    chown 99:100 "$OUT_DIR/$name".* "$OUT_DIR/cannux-$v-latest.iso" 2>/dev/null || true
+    chmod 644 "$OUT_DIR/$name".* "$OUT_DIR/cannux-$v-latest.iso"
+    prune "$v"
+    echo "done: $name.iso"
+    grep -F "$iso" SHA256SUMS
+done
+echo "cannux-builder: finished"

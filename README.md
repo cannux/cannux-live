@@ -13,7 +13,7 @@
   <a href="https://cannux.ca/fr/">Français</a>
 </p>
 
-> **Status: test images.** Every push builds two unsigned Debian 13 test images, minimal and desktop, and boot-tests both. There's no desktop environment or installer yet, and test images are not for everyday use.
+> **Status: test images.** Every push builds two unsigned Debian 13 test images, minimal and desktop, and boot-tests both. There's no installer yet, and test images are not for everyday use.
 
 ## What it is
 
@@ -27,19 +27,19 @@ All build logic lives in plain scripts. The CI workflow files only call them, so
 
 Open the latest successful [**Build ISO** run](https://github.com/cannux/cannux-live/actions/workflows/build.yml) and download a `cannux-minimal-…-amd64` or `cannux-desktop-…-amd64` artifact. Each contains the ISO, its software bill of materials (`.sbom.cdx.json`, CycloneDX) and `SHA256SUMS`. Artifacts are kept for 14 days.
 
-Try it in a virtual machine, or write it to a USB stick. Both boot to a text console in English (French locale available), as user `cannux`.
+Try it in a virtual machine, or write it to a USB stick. Both start in English (French available) as user `cannux`: minimal at a text console, desktop at the GNOME desktop.
 
 | Variant | What's in it |
 | --- | --- |
 | **minimal** | The Cannux base system, with systemd-networkd and the boot messages on screen. |
-| **desktop** | The same, plus NetworkManager and Tuque's boot screen. The desktop environment and the installer are added once the default desktop is chosen (decision 0002). |
+| **desktop** | The same, plus the GNOME desktop with a taskbar (decision 0002), NetworkManager, Firefox ESR and Chromium with privacy defaults, printing, Bluetooth, firmware for common hardware, and Tuque's boot screen. The installer is added next. |
 
 Each variant is described in [`variants/`](variants/README.md).
 
 **What test images are, and aren't:**
 
 - **Not signed.** Release signing never happens on GitHub-hosted runners. Check downloads against `SHA256SUMS` from the same run.
-- **No desktop or installer yet.** They come once the default desktop is chosen (decision 0002).
+- **No installer yet.** It joins the desktop image next.
 - **Cannux on top of Debian.** The system identifies itself as Cannux 0.1 (juniper) through the [`cannux-base-files`](https://github.com/cannux/cannux-base-files) package. Everything else comes from Debian 13 unchanged.
 
 ### Build it yourself
@@ -55,6 +55,10 @@ make test                           # boots the ISO in QEMU
 
 That builds the minimal variant. For another one, add `VARIANT=desktop` to each command, and run `make clean` first when switching.
 
+### Build on your own server
+
+[`builder/`](builder/README.md) is a container that builds images on your own server, such as Unraid, the same way CI does: press Start, and it builds the edition and commit you chose, boot-tests it, copies the ISO where a test VM can boot it, and stops. It's published as `ghcr.io/cannux/cannux-builder`, with an Unraid template. See [`builder/README.md`](builder/README.md) to set it up.
+
 | File | What it does |
 | --- | --- |
 | `auto/config` | The live-build configuration: Debian 13, amd64, packages from `deb.debian.org` |
@@ -68,6 +72,7 @@ That builds the minimal variant. For another one, add `VARIANT=desktop` to each 
 | `scripts/boot-test.sh` | Boots the ISO in QEMU and waits for the system to report it's up |
 | `scripts/sbom.py` | Writes the CycloneDX SBOM from the image's package list |
 | `scripts/reproducibility-check.sh` | Builds twice and checks both ISOs are identical |
+| `builder/` | A container that builds images on your own server, such as Unraid (see `builder/README.md`) |
 
 ### Cannux packages
 
@@ -95,7 +100,7 @@ Contributions are welcome. Please read the [contributing guide](https://github.c
 
 **cannux-live** : Configuration live-build de l'image ISO d'installation de Cannux, compilée et testée publiquement.
 
-> **État : images de test.** Chaque envoi produit deux images de test Debian 13 non signées, minimale et bureau, puis les teste au démarrage. Il n'y a pas encore d'environnement de bureau ni d'installateur, et les images de test ne sont pas destinées à un usage courant.
+> **État : images de test.** Chaque envoi produit deux images de test Debian 13 non signées, minimale et bureau, puis les teste au démarrage. Il n'y a pas encore d'installateur, et les images de test ne sont pas destinées à un usage courant.
 
 #### Description
 
@@ -105,12 +110,12 @@ Toute la logique de compilation se trouve dans des scripts simples. Les fichiers
 
 #### Utilisation
 
-Ouvrez la plus récente exécution réussie de [**Build ISO**](https://github.com/cannux/cannux-live/actions/workflows/build.yml) et téléchargez un artefact `cannux-minimal-…-amd64` ou `cannux-desktop-…-amd64`. Chacun contient l'image ISO, sa nomenclature logicielle (`.sbom.cdx.json`, CycloneDX) et `SHA256SUMS`. Les artefacts sont conservés 14 jours. Les deux images démarrent sur une console texte en anglais (la langue française est disponible), avec l'utilisateur `cannux`. La variante **minimal** est le système de base de Cannux, avec systemd-networkd et les messages de démarrage à l'écran. La variante **desktop** y ajoute NetworkManager et l'écran de démarrage de Tuque; l'environnement de bureau et l'installateur s'ajouteront une fois le bureau par défaut choisi (décision 0002). Chaque variante est décrite dans [`variants/`](variants/README.md).
+Ouvrez la plus récente exécution réussie de [**Build ISO**](https://github.com/cannux/cannux-live/actions/workflows/build.yml) et téléchargez un artefact `cannux-minimal-…-amd64` ou `cannux-desktop-…-amd64`. Chacun contient l'image ISO, sa nomenclature logicielle (`.sbom.cdx.json`, CycloneDX) et `SHA256SUMS`. Les artefacts sont conservés 14 jours. Les deux images démarrent en anglais (le français est disponible), avec l'utilisateur `cannux` : la minimale sur une console texte, celle de bureau sur le bureau GNOME. La variante **minimal** est le système de base de Cannux, avec systemd-networkd et les messages de démarrage à l'écran. La variante **desktop** y ajoute le bureau GNOME avec une barre des tâches (décision 0002), NetworkManager, Firefox ESR et Chromium avec des réglages de confidentialité, l'impression, le Bluetooth, les micrologiciels du matériel courant et l'écran de démarrage de Tuque; l'installateur s'ajoutera ensuite. Chaque variante est décrite dans [`variants/`](variants/README.md).
 
 **Ce que sont les images de test, et ce qu'elles ne sont pas :**
 
 - **Non signées.** La signature des versions n'a jamais lieu sur des exécuteurs hébergés par GitHub. Vérifiez les téléchargements avec le fichier `SHA256SUMS` de la même exécution.
-- **Pas encore de bureau ni d'installateur.** Ils viendront une fois le bureau par défaut choisi (décision 0002).
+- **Pas encore d'installateur.** Il s'ajoutera bientôt à l'image de bureau.
 - **Cannux par-dessus Debian.** Le système se présente comme Cannux 0.1 (juniper) grâce au paquet [`cannux-base-files`](https://github.com/cannux/cannux-base-files). Tout le reste provient de Debian 13 sans changement.
 
 Pour compiler vous-même, sous Debian 13, en tant que root :
@@ -123,6 +128,10 @@ make test                           # démarre l'image dans QEMU
 ```
 
 Cela compile la variante minimale. Pour une autre, ajoutez `VARIANT=desktop` à chaque commande, et lancez `make clean` avant de changer de variante.
+
+#### Compiler sur votre propre serveur
+
+[`builder/`](builder/README.md) est un conteneur qui compile les images sur votre propre serveur, comme Unraid, de la même façon que la CI : appuyez sur Start, et il compile l'édition et la validation choisies, teste l'image au démarrage, copie l'ISO là où une machine virtuelle de test peut la démarrer, puis s'arrête. Il est publié sous le nom `ghcr.io/cannux/cannux-builder`, avec un modèle pour Unraid. Voyez [`builder/README.md`](builder/README.md#cannux-builder-1) pour l'installer.
 
 **Vérifications :** le flux **Build ISO** s'exécute à chaque envoi et demande de tirage, pour chaque variante (il démarre aussi l'image avec le démarrage sécurisé, Secure Boot, imposé, comme sur la plupart des PC : `make test-secure-boot`) : compilation, nomenclature, sommes de contrôle, puis test de démarrage dans QEMU. Le flux **Reproducibility** s'exécute chaque semaine et sur demande, pour chaque variante : deux compilations propres du même commit, comparées octet par octet.
 
