@@ -168,7 +168,7 @@ if [ "$is_desktop" = true ]; then
     esac
     gs() { GSETTINGS_BACKEND=memory gsettings get "$@" 2>&1; }
     extensions=$(gs org.gnome.shell enabled-extensions)
-    for uuid in dash-to-panel@jderose9.github.com ding@rastersoft.com appindicatorsupport@rgcjonas.gmail.com; do
+    for uuid in dash-to-panel@jderose9.github.com ding@rastersoft.com ubuntu-appindicators@ubuntu.com; do
         case "$extensions" in *"'$uuid'"*) ;; *) fail "GNOME extension $uuid is not enabled by default: $extensions" ;; esac
         [ -f "/usr/share/gnome-shell/extensions/$uuid/metadata.json" ] || fail "GNOME extension $uuid is not installed"
     done
