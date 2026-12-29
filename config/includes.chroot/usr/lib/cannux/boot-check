@@ -180,6 +180,26 @@ if [ "$is_desktop" = true ]; then
     case "$(gs org.gnome.desktop.background picture-uri)" in
         *active-theme*) ;; *) fail "the wallpaper isn't Cannux's: $(gs org.gnome.desktop.background picture-uri)" ;;
     esac
+    # Location services stay off until the person turns them on (decision 0010).
+    [ "$(gs org.gnome.system.location enabled)" = false ] || fail "location services are on by default"
+fi
+# The browsers' privacy defaults (cannux-desktop, decision 0010): the policy files are where each
+# browser reads them, with telemetry off, Qwant as the search engine, and Firefox's encrypted DNS
+# on Canadian Shield. A policies.json in /etc/firefox/policies would replace Cannux's.
+if [ "$is_desktop" = true ]; then
+    ff=/usr/lib/firefox-esr/distribution/policies.json
+    [ -f "$ff" ] || fail "Firefox's policies ($ff) are missing"
+    [ ! -e /etc/firefox/policies/policies.json ] || fail "/etc/firefox/policies/policies.json overrides Cannux's Firefox policies"
+    for want in '"DisableTelemetry": true' '"Default": "Qwant"' '"ProviderURL": "https://protected.canadianshield.cira.ca/dns-query"'; do
+        grep -qF "$want" "$ff" || fail "Firefox's policies don't have $want"
+    done
+    grep -qF '"MetricsReportingEnabled": false' /etc/chromium/policies/managed/cannux.json 2>/dev/null \
+        || fail "Chromium's usage statistics are not turned off"
+    grep -qF '"DefaultSearchProviderName": "Qwant"' /etc/chromium/policies/recommended/cannux.json 2>/dev/null \
+        || fail "Chromium's search engine is not Qwant"
+    # Captive portals (decision 0010): NetworkManager checks its connectivity against Debian's server.
+    grep -qx 'uri=http://network-test.debian.org/nm' /usr/lib/NetworkManager/conf.d/20-connectivity-debian.conf 2>/dev/null \
+        || fail "NetworkManager's connectivity check is not set up"
 fi
 # While Shield is in use (no fallback file from the watchdog), no link with DNS servers of its own
 # may be a DNS default route, or public names would go to the network's DNS too (decision 0006).
