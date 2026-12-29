@@ -1,11 +1,11 @@
 # The desktop variant: the Cannux desktop edition (decision 0008), on top of the packages every
 # variant has (config/package-lists/).
 
-# cannux-desktop: NetworkManager, PipeWire, power profiles, Bluetooth, printing, Firefox ESR and
-# Chromium, and Tuque's boot screen. cannux-firmware: firmware for common hardware and CPU
-# microcode (decision 0009); listed here because the image is built without recommended packages.
+# cannux-desktop: the GNOME desktop with Cannux's defaults (decision 0002), NetworkManager,
+# PipeWire, power profiles, Bluetooth, printing, Firefox ESR and Chromium, and Tuque's boot screen.
+# cannux-firmware: firmware for common hardware and CPU microcode (decision 0009); listed here
+# because the image is built without recommended packages.
 cannux-desktop
 cannux-firmware
 
-# The desktop environment itself, and the installer (calamares-settings-cannux), are added here
-# once the default desktop is chosen (decision 0002).
+# The installer (calamares-settings-cannux) will be added here.

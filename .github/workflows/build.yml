@@ -28,8 +28,7 @@ jobs:
       # One variant failing shouldn't hide whether the other works.
       fail-fast: false
       matrix:
-        # desktop-gnome and desktop-plasma are temporary, for choosing the desktop (decision 0002).
-        variant: [minimal, desktop, desktop-gnome, desktop-plasma]
+        variant: [minimal, desktop]
     env:
       VARIANT: ${{ matrix.variant }}
     container:

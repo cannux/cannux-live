@@ -18,11 +18,9 @@ fail() {
 # shellcheck disable=SC1091
 id=$(. /etc/os-release && echo "$ID")
 [ "$id" = cannux ] || fail "os-release says ID=$id, not cannux"
-# desktop-gnome and desktop-plasma are temporary test variants for choosing the desktop (decision
-# 0002); like desktop, they're desktop images.
 case "$variant" in
     minimal) is_desktop=false ;;
-    desktop|desktop-gnome|desktop-plasma) is_desktop=true ;;
+    desktop) is_desktop=true ;;
     *) fail "unknown image variant '$variant'" ;;
 esac
 [ "$(readlink /etc/dpkg/origins/default)" = cannux ] || fail "the dpkg vendor is not Cannux"
@@ -157,18 +155,30 @@ else
         ! installed "$pkg" || fail "$pkg, for the desktop image, is installed in the $variant image"
     done
 fi
-# The desktop test variants: the desktop and its login screen are installed, and that login screen
-# is the one the system starts (the display-manager link).
-case "$variant" in
-    desktop-gnome) shell=gnome-shell dm=gdm ;;
-    desktop-plasma) shell=plasma-workspace dm=sddm ;;
-    *) shell= ;;
-esac
-if [ -n "$shell" ]; then
-    installed "$shell" || fail "$shell is not installed in the $variant image"
+# GNOME, the Cannux desktop (decision 0002): installed, its login screen (GDM) is the one the system
+# starts, and Cannux's defaults (cannux-desktop's GSettings override) are in effect: the taskbar
+# and other extensions installed and enabled, and the pinned apps present.
+if [ "$is_desktop" = true ]; then
+    for pkg in gnome-shell gdm3 gnome-shell-extension-dash-to-panel gnome-shell-extension-desktop-icons-ng gnome-shell-extension-appindicator; do
+        installed "$pkg" || fail "$pkg is not installed in the desktop image"
+    done
     case "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)" in
-        */"$dm".service|*/"$dm"3.service) ;;
-        *) fail "the login screen is not $dm: $(readlink -f /etc/systemd/system/display-manager.service 2>&1)" ;;
+        */gdm3.service|*/gdm.service) ;;
+        *) fail "the login screen is not GDM: $(readlink -f /etc/systemd/system/display-manager.service 2>&1)" ;;
+    esac
+    gs() { GSETTINGS_BACKEND=memory gsettings get "$@" 2>&1; }
+    extensions=$(gs org.gnome.shell enabled-extensions)
+    for uuid in dash-to-panel@jderose9.github.com ding@rastersoft.com appindicatorsupport@rgcjonas.gmail.com; do
+        case "$extensions" in *"'$uuid'"*) ;; *) fail "GNOME extension $uuid is not enabled by default: $extensions" ;; esac
+        [ -f "/usr/share/gnome-shell/extensions/$uuid/metadata.json" ] || fail "GNOME extension $uuid is not installed"
+    done
+    for app in $(gs org.gnome.shell favorite-apps | tr -d "[],'"); do
+        [ -f "/usr/share/applications/$app" ] || fail "the pinned app $app is not installed"
+    done
+    [ "$(gs org.gnome.desktop.wm.preferences button-layout)" = "'appmenu:minimize,maximize,close'" ] \
+        || fail "windows don't have minimize and maximize buttons by default"
+    case "$(gs org.gnome.desktop.background picture-uri)" in
+        *active-theme*) ;; *) fail "the wallpaper isn't Cannux's: $(gs org.gnome.desktop.background picture-uri)" ;;
     esac
 fi
 # While Shield is in use (no fallback file from the watchdog), no link with DNS servers of its own
