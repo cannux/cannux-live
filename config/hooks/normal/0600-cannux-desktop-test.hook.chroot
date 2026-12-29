@@ -1,0 +1,42 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# TEMPORARY, for the desktop test variants (decision 0002): show Cannux's wallpaper, so both
+# desktops are seen as Cannux would look. Once the desktop is chosen, its defaults move into the
+# cannux-desktop package and this hook goes.
+set -e
+
+wallpaper=/usr/share/desktop-base/cannux-theme/wallpaper
+
+case "$(cat /usr/lib/cannux/image-variant)" in
+    desktop-gnome)
+        # GNOME reads its defaults from GSettings overrides.
+        cat > /usr/share/glib-2.0/schemas/90-cannux.gschema.override <<OVERRIDE
+[org.gnome.desktop.background]
+picture-uri='file://$wallpaper/gnome-background.xml'
+picture-uri-dark='file://$wallpaper/gnome-background.xml'
+
+[org.gnome.desktop.screensaver]
+picture-uri='file:///usr/share/desktop-base/cannux-theme/lockscreen/gnome-background.xml'
+OVERRIDE
+        glib-compile-schemas /usr/share/glib-2.0/schemas
+        ;;
+    desktop-plasma)
+        # Plasma has no simple system-wide default, so set it once at each user's first login.
+        cat > /usr/lib/cannux/set-plasma-wallpaper <<'SCRIPT'
+#!/bin/sh
+marker="${XDG_CONFIG_HOME:-$HOME/.config}/cannux-wallpaper-set"
+[ -e "$marker" ] && exit 0
+plasma-apply-wallpaperimage /usr/share/desktop-base/cannux-theme/wallpaper/contents/images/1920x1080.png \
+    && touch "$marker"
+SCRIPT
+        chmod 0755 /usr/lib/cannux/set-plasma-wallpaper
+        cat > /etc/xdg/autostart/cannux-plasma-wallpaper.desktop <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Cannux wallpaper
+Exec=/usr/lib/cannux/set-plasma-wallpaper
+OnlyShowIn=KDE;
+NoDisplay=true
+DESKTOP
+        ;;
+esac

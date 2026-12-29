@@ -28,7 +28,7 @@ set -e
 # screen on the display rather than switching to text because a serial console is listed.
 # (scripts/boot-test.sh boots the kernel with its own options, so the boot test isn't affected.)
 case "$CANNUX_VARIANT" in
-  desktop) splash="quiet loglevel=3 splash plymouth.ignore-serial-consoles" ;;
+  desktop|desktop-*) splash="quiet loglevel=3 splash plymouth.ignore-serial-consoles" ;;
   *) splash="" ;;
 esac
 

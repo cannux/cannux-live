@@ -18,7 +18,13 @@ fail() {
 # shellcheck disable=SC1091
 id=$(. /etc/os-release && echo "$ID")
 [ "$id" = cannux ] || fail "os-release says ID=$id, not cannux"
-case "$variant" in minimal|desktop) ;; *) fail "unknown image variant '$variant'" ;; esac
+# desktop-gnome and desktop-plasma are temporary test variants for choosing the desktop (decision
+# 0002); like desktop, they're desktop images.
+case "$variant" in
+    minimal) is_desktop=false ;;
+    desktop|desktop-gnome|desktop-plasma) is_desktop=true ;;
+    *) fail "unknown image variant '$variant'" ;;
+esac
 [ "$(readlink /etc/dpkg/origins/default)" = cannux ] || fail "the dpkg vendor is not Cannux"
 [ "$(readlink -f /usr/share/desktop-base/active-theme)" = /usr/share/desktop-base/cannux-theme ] || fail "the Cannux theme is not the active desktop theme"
 getent passwd "$user" >/dev/null || fail "user $user does not exist"
@@ -109,7 +115,7 @@ sysctl_is net.ipv6.conf.all.accept_source_route 0
 sysctl_is net.ipv4.tcp_syncookies 1
 # One network manager, with no second DHCP client beside it: systemd-networkd in the minimal
 # variant, NetworkManager in the desktop variant (config/hooks/normal/0300-cannux-networking).
-if [ "$variant" = desktop ]; then
+if [ "$is_desktop" = true ]; then
     systemctl is-active --quiet NetworkManager || fail "NetworkManager is not running"
     ! systemctl is-active --quiet systemd-networkd || fail "systemd-networkd is running beside NetworkManager"
     # NetworkManager must manage the network card the live system lists, not leave it alone
@@ -131,7 +137,7 @@ fi
 # The edition's packages (decision 0008) and firmware (decision 0009). The minimal image must not
 # pick up the desktop's packages (scripts/build-packages.sh leaves them out).
 installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'; }
-if [ "$variant" = desktop ]; then
+if [ "$is_desktop" = true ]; then
     for pkg in cannux-desktop cannux-firmware firefox-esr chromium cups bluez pipewire power-profiles-daemon; do
         installed "$pkg" || fail "$pkg is not installed in the desktop image"
     done
@@ -151,6 +157,20 @@ else
         ! installed "$pkg" || fail "$pkg, for the desktop image, is installed in the $variant image"
     done
 fi
+# The desktop test variants: the desktop and its login screen are installed, and that login screen
+# is the one the system starts (the display-manager link).
+case "$variant" in
+    desktop-gnome) shell=gnome-shell dm=gdm ;;
+    desktop-plasma) shell=plasma-workspace dm=sddm ;;
+    *) shell= ;;
+esac
+if [ -n "$shell" ]; then
+    installed "$shell" || fail "$shell is not installed in the $variant image"
+    case "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)" in
+        */"$dm".service|*/"$dm"3.service) ;;
+        *) fail "the login screen is not $dm: $(readlink -f /etc/systemd/system/display-manager.service 2>&1)" ;;
+    esac
+fi
 # While Shield is in use (no fallback file from the watchdog), no link with DNS servers of its own
 # may be a DNS default route, or public names would go to the network's DNS too (decision 0006).
 # Checked after the network is up. NetworkManager marks a link as a default route each time it
@@ -169,7 +189,7 @@ while link=$(dns_default_route) && [ -n "$link" ]; do
 done
 # Tuque's boot screen in the desktop variant (config/hooks/normal/0500-cannux-boot-screen): the
 # Cannux theme must be selected and inside the initramfs, where Plymouth runs from.
-if [ "$variant" = desktop ]; then
+if [ "$is_desktop" = true ]; then
     [ "$(plymouth-set-default-theme 2>/dev/null)" = cannux ] || fail "the Plymouth theme is not cannux"
     initrd=/run/live/medium/live/initrd.img
     if [ -f "$initrd" ]; then

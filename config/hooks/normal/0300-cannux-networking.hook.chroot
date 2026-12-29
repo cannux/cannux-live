@@ -24,7 +24,7 @@ case "$variant" in
         # Wired networking with DHCP (config/includes.chroot/etc/systemd/network/).
         systemctl enable systemd-networkd.service
         ;;
-    desktop)
+    desktop|desktop-*)
         # NetworkManager only: networkd's settings for the minimal variant go, so the two never
         # both manage the same interface.
         rm -f /etc/systemd/network/80-cannux-wired.network

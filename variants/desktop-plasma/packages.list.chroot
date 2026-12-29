@@ -1,0 +1,19 @@
+# TEMPORARY test variant for choosing the default desktop (decision 0002): the desktop edition with
+# KDE Plasma. Removed once the desktop is chosen.
+cannux-desktop
+cannux-firmware
+
+# KDE Plasma's desktop, its Wayland session and its login screen, with the file manager and
+# terminal. The image is built without recommended packages, so the parts GNOME has built into its
+# Settings are listed: network (plasma-nm), sound (plasma-pa), Bluetooth (bluedevil), power
+# (powerdevil) and printers (print-manager).
+kde-plasma-desktop
+kwin-wayland
+sddm
+dolphin
+konsole
+plasma-nm
+plasma-pa
+bluedevil
+powerdevil
+print-manager

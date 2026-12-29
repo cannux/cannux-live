@@ -1,0 +1,9 @@
+# TEMPORARY test variant for choosing the default desktop (decision 0002): the desktop edition with
+# GNOME. Removed once the desktop is chosen.
+cannux-desktop
+cannux-firmware
+
+# GNOME's core desktop (its shell, settings, file manager, terminal and basic apps), and its login
+# screen. Network, sound, Bluetooth, printing and power are part of GNOME's Settings.
+gnome-core
+gdm3

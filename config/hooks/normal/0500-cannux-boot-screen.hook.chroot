@@ -7,6 +7,6 @@
 # so it is selected explicitly here. -R rebuilds the initramfs, which is where Plymouth runs from.
 set -e
 
-[ "$(cat /usr/lib/cannux/image-variant)" = desktop ] || exit 0
+case "$(cat /usr/lib/cannux/image-variant)" in desktop|desktop-*) ;; *) exit 0 ;; esac
 
 plymouth-set-default-theme -R cannux
