@@ -42,6 +42,10 @@ config:
 	@if [ -f .build/cannux-variant ] && [ "$$(cat .build/cannux-variant)" != "$(VARIANT)" ]; then \
 	  echo "error: the last build was the $$(cat .build/cannux-variant) variant; run make clean first" >&2; exit 1; fi
 	cp variants/$(VARIANT)/packages.list.chroot config/package-lists/variant.list.chroot
+	rm -f config/package-lists/variant-*.list.binary
+	for list in variants/$(VARIANT)/*.list.binary; do \
+	  [ ! -f "$$list" ] || cp "$$list" "config/package-lists/variant-$$(basename "$$list")"; \
+	done
 	printf '%s\n' "$(VARIANT)" > config/includes.chroot/usr/lib/cannux/image-variant
 	lb config
 	mkdir -p .build && printf '%s\n' "$(VARIANT)" > .build/cannux-variant
@@ -87,4 +91,4 @@ clean:
 	lb clean
 	rm -f SHA256SUMS *.sbom.cdx.json config/packages.chroot/*.deb
 	rm -rf config/bootloaders
-	rm -f config/package-lists/variant.list.chroot config/includes.chroot/usr/lib/cannux/image-variant .build/cannux-variant
+	rm -f config/package-lists/variant.list.chroot config/package-lists/variant-*.list.binary config/includes.chroot/usr/lib/cannux/image-variant .build/cannux-variant

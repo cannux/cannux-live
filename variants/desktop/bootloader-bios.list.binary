@@ -1,0 +1,3 @@
+# The boot loader package the installer installs on BIOS computers (cannux-installer's
+# bootloader-packages), in the live medium's own package archive like bootloader-efi.list.binary.
+grub-pc

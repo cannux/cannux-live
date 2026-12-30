@@ -151,8 +151,25 @@ if [ "$is_desktop" = true ]; then
     done
     ls /usr/lib/firmware/iwlwifi-* >/dev/null 2>&1 || fail "Intel Wi-Fi firmware is missing"
 else
-    for pkg in cannux-desktop cannux-firmware; do
+    for pkg in cannux-desktop cannux-firmware calamares-settings-cannux; do
         ! installed "$pkg" || fail "$pkg, for the desktop image, is installed in the $variant image"
+    done
+fi
+
+# The installer (calamares-settings-cannux, desktop image only): Calamares and its launcher, and
+# the boot loader packages in the live medium's own package archive, so installing works without
+# a network.
+if [ "$is_desktop" = true ]; then
+    for pkg in calamares calamares-settings-cannux pkexec x11-xserver-utils; do
+        installed "$pkg" || fail "$pkg, for the installer, is not installed"
+    done
+    [ -x /usr/lib/cannux-installer/install-cannux ] || fail "the installer's launcher is missing or not executable"
+    [ -f /usr/share/applications/install-cannux.desktop ] || fail "\"Install Cannux\" is missing from the menu"
+    [ -f /etc/calamares/settings.conf ] || fail "the installer's settings (/etc/calamares/settings.conf) are missing"
+    for pkg in grub-efi-amd64 grub-efi-amd64-signed shim-signed grub-pc; do
+        # Packages are filed under their source package's folder (grub-pc in pool/main/g/grub2).
+        [ -n "$(find /run/live/medium/pool -name "${pkg}_*.deb" 2>/dev/null | head -n 1)" ] \
+            || fail "$pkg is not in the live medium's package archive, so installing would need a network"
     done
 fi
 # GNOME, the Cannux desktop (decision 0002): installed, its login screen (GDM) is the one the system
@@ -172,6 +189,12 @@ if [ "$is_desktop" = true ]; then
         case "$extensions" in *"'$uuid'"*) ;; *) fail "GNOME extension $uuid is not enabled by default: $extensions" ;; esac
         [ -f "/usr/share/gnome-shell/extensions/$uuid/metadata.json" ] || fail "GNOME extension $uuid is not installed"
     done
+    # In the live session, the installer's settings put "Install Cannux" first.
+    case $(gs org.gnome.shell favorite-apps) in
+        "['install-cannux.desktop', "*) ;;
+        *) fail "\"Install Cannux\" isn't first on the taskbar: $(gs org.gnome.shell favorite-apps)" ;;
+    esac
+    [ "$(gs org.gnome.desktop.lockdown disable-lock-screen)" = true ] || fail "the screen can lock during an installation"
     for app in $(gs org.gnome.shell favorite-apps | tr -d "[],'"); do
         [ -f "/usr/share/applications/$app" ] || fail "the pinned app $app is not installed"
     done

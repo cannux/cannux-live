@@ -1,0 +1,8 @@
+# The boot loader packages the installer installs on EFI computers, with Secure Boot
+# (cannux-installer's bootloader-packages). They go in the live medium's own package archive
+# (/pool and /dists on the ISO), not in the live system, so installing works without a network.
+# grub-pc, for BIOS computers, is in its own list: it can't be installed together with these, and
+# live-build downloads each list in one go.
+grub-efi-amd64
+grub-efi-amd64-signed
+shim-signed

@@ -13,7 +13,7 @@
   <a href="https://cannux.ca/fr/">Français</a>
 </p>
 
-> **Status: test images.** Every push builds two unsigned Debian 13 test images, minimal and desktop, and boot-tests both. There's no installer yet, and test images are not for everyday use.
+> **Status: test images.** Every push builds two unsigned Debian 13 test images, minimal and desktop, and boot-tests both. The desktop image includes the installer, which is still being tested: don't install a test image on a computer you rely on.
 
 ## What it is
 
@@ -32,14 +32,14 @@ Try it in a virtual machine, or write it to a USB stick. Both start in English (
 | Variant | What's in it |
 | --- | --- |
 | **minimal** | The Cannux base system, with systemd-networkd and the boot messages on screen. |
-| **desktop** | The same, plus the GNOME desktop with a taskbar (decision 0002), NetworkManager, Firefox ESR and Chromium with privacy defaults, printing, Bluetooth, firmware for common hardware, and Tuque's boot screen. The installer is added next. |
+| **desktop** | The same, plus the GNOME desktop with a taskbar (decision 0002), NetworkManager, Firefox ESR and Chromium with privacy defaults, printing, Bluetooth, firmware for common hardware, Tuque's boot screen, and the installer ("Install Cannux", from [cannux-installer](https://github.com/cannux/cannux-installer)). |
 
 Each variant is described in [`variants/`](variants/README.md).
 
 **What test images are, and aren't:**
 
 - **Not signed.** Release signing never happens on GitHub-hosted runners. Check downloads against `SHA256SUMS` from the same run.
-- **No installer yet.** It joins the desktop image next.
+- **The installer is being tested.** Install only on virtual machines or spare computers for now.
 - **Cannux on top of Debian.** The system identifies itself as Cannux 0.1 (juniper) through the [`cannux-base-files`](https://github.com/cannux/cannux-base-files) package. Everything else comes from Debian 13 unchanged.
 
 ### Build it yourself
@@ -100,7 +100,7 @@ Contributions are welcome. Please read the [contributing guide](https://github.c
 
 **cannux-live** : Configuration live-build de l'image ISO d'installation de Cannux, compilée et testée publiquement.
 
-> **État : images de test.** Chaque envoi produit deux images de test Debian 13 non signées, minimale et bureau, puis les teste au démarrage. Il n'y a pas encore d'installateur, et les images de test ne sont pas destinées à un usage courant.
+> **État : images de test.** Chaque envoi produit deux images de test Debian 13 non signées, minimale et bureau, puis les teste au démarrage. L'image de bureau comprend l'installateur, encore en test : n'installez pas une image de test sur un ordinateur dont vous dépendez.
 
 #### Description
 
@@ -110,12 +110,12 @@ Toute la logique de compilation se trouve dans des scripts simples. Les fichiers
 
 #### Utilisation
 
-Ouvrez la plus récente exécution réussie de [**Build ISO**](https://github.com/cannux/cannux-live/actions/workflows/build.yml) et téléchargez un artefact `cannux-minimal-…-amd64` ou `cannux-desktop-…-amd64`. Chacun contient l'image ISO, sa nomenclature logicielle (`.sbom.cdx.json`, CycloneDX) et `SHA256SUMS`. Les artefacts sont conservés 14 jours. Les deux images démarrent en anglais (le français est disponible), avec l'utilisateur `cannux` : la minimale sur une console texte, celle de bureau sur le bureau GNOME. La variante **minimal** est le système de base de Cannux, avec systemd-networkd et les messages de démarrage à l'écran. La variante **desktop** y ajoute le bureau GNOME avec une barre des tâches (décision 0002), NetworkManager, Firefox ESR et Chromium avec des réglages de confidentialité, l'impression, le Bluetooth, les micrologiciels du matériel courant et l'écran de démarrage de Tuque; l'installateur s'ajoutera ensuite. Chaque variante est décrite dans [`variants/`](variants/README.md).
+Ouvrez la plus récente exécution réussie de [**Build ISO**](https://github.com/cannux/cannux-live/actions/workflows/build.yml) et téléchargez un artefact `cannux-minimal-…-amd64` ou `cannux-desktop-…-amd64`. Chacun contient l'image ISO, sa nomenclature logicielle (`.sbom.cdx.json`, CycloneDX) et `SHA256SUMS`. Les artefacts sont conservés 14 jours. Les deux images démarrent en anglais (le français est disponible), avec l'utilisateur `cannux` : la minimale sur une console texte, celle de bureau sur le bureau GNOME. La variante **minimal** est le système de base de Cannux, avec systemd-networkd et les messages de démarrage à l'écran. La variante **desktop** y ajoute le bureau GNOME avec une barre des tâches (décision 0002), NetworkManager, Firefox ESR et Chromium avec des réglages de confidentialité, l'impression, le Bluetooth, les micrologiciels du matériel courant, l'écran de démarrage de Tuque et l'installateur (« Installer Cannux », de [cannux-installer](https://github.com/cannux/cannux-installer)). Chaque variante est décrite dans [`variants/`](variants/README.md).
 
 **Ce que sont les images de test, et ce qu'elles ne sont pas :**
 
 - **Non signées.** La signature des versions n'a jamais lieu sur des exécuteurs hébergés par GitHub. Vérifiez les téléchargements avec le fichier `SHA256SUMS` de la même exécution.
-- **Pas encore d'installateur.** Il s'ajoutera bientôt à l'image de bureau.
+- **L'installateur est en test.** Pour l'instant, installez seulement sur des machines virtuelles ou des ordinateurs de rechange.
 - **Cannux par-dessus Debian.** Le système se présente comme Cannux 0.1 (juniper) grâce au paquet [`cannux-base-files`](https://github.com/cannux/cannux-base-files). Tout le reste provient de Debian 13 sans changement.
 
 Pour compiler vous-même, sous Debian 13, en tant que root :
