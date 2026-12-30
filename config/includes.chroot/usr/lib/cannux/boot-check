@@ -189,6 +189,12 @@ if [ "$is_desktop" = true ]; then
         case "$extensions" in *"'$uuid'"*) ;; *) fail "GNOME extension $uuid is not enabled by default: $extensions" ;; esac
         [ -f "/usr/share/gnome-shell/extensions/$uuid/metadata.json" ] || fail "GNOME extension $uuid is not installed"
     done
+    # Dash to Panel announces an update whenever its version differs from this setting
+    # (cannux-defaults sets it to Debian's version), so a mismatch means a pop-up at every login.
+    dtp_meta=/usr/share/gnome-shell/extensions/dash-to-panel@jderose9.github.com/metadata.json
+    dtp_version=$(grep -o '"version": *[0-9]*' "$dtp_meta" 2>/dev/null | grep -o '[0-9]*$')
+    { [ -n "$dtp_version" ] && [ "$(gs org.gnome.shell.extensions.dash-to-panel extension-version)" = "$dtp_version" ]; } \
+        || fail "Dash to Panel would announce an update: extension-version is '$(gs org.gnome.shell.extensions.dash-to-panel extension-version)', its metadata says '$dtp_version'"
     # In the live session, the installer's settings put "Install Cannux" first.
     case $(gs org.gnome.shell favorite-apps) in
         "['install-cannux.desktop', "*) ;;
