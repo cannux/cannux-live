@@ -11,10 +11,11 @@ LABEL org.opencontainers.image.title="cannux-builder" \
       org.opencontainers.image.source="https://github.com/cannux/cannux-live" \
       org.opencontainers.image.licenses="GPL-3.0-or-later"
 
-# The same tools as CI's build job (.github/workflows/build.yml).
+# The same tools as CI's build job (.github/workflows/build.yml). apt-utils (apt-ftparchive)
+# indexes the live medium's own package archive.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      live-build xorriso qemu-system-x86 ovmf python3 make git ca-certificates dpkg-dev librsvg2-bin \
+      live-build apt-utils xorriso qemu-system-x86 ovmf python3 make git ca-certificates dpkg-dev librsvg2-bin \
  && rm -rf /var/lib/apt/lists/*
 
 # --chmod, because the executable bit can be lost when committing from Windows.

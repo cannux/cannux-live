@@ -31,7 +31,7 @@ jobs:
           sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
           apt-get update
           apt-get install -y --no-install-recommends \
-            live-build xorriso squashfs-tools python3 make git ca-certificates diffoscope-minimal dpkg-dev librsvg2-bin
+            live-build apt-utils xorriso squashfs-tools python3 make git ca-certificates diffoscope-minimal dpkg-dev librsvg2-bin
           # GitHub's runners have no IPv6; see build.yml.
           echo 'prefer-family = IPv4' >> /etc/wgetrc
           git config --global --add safe.directory "$GITHUB_WORKSPACE"

@@ -54,7 +54,7 @@ jobs:
           sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
           apt-get update
           apt-get install -y --no-install-recommends \
-            live-build xorriso qemu-system-x86 ovmf python3 make git ca-certificates dpkg-dev librsvg2-bin
+            live-build apt-utils xorriso qemu-system-x86 ovmf python3 make git ca-certificates dpkg-dev librsvg2-bin
           # GitHub's runners have no IPv6. live-build downloads some files with wget, which gives up
           # if a mirror's name resolves only to IPv6 addresses, instead of trying IPv4.
           echo 'prefer-family = IPv4' >> /etc/wgetrc
