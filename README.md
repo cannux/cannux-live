@@ -32,7 +32,7 @@ Try it in a virtual machine, or write it to a USB stick. Both start in English (
 | Variant | What's in it |
 | --- | --- |
 | **minimal** | The Cannux base system, with systemd-networkd and the boot messages on screen. |
-| **desktop** | The same, plus the GNOME desktop with a taskbar (decision 0002), NetworkManager, Firefox ESR and Chromium with privacy defaults, printing, Bluetooth, firmware for common hardware, Tuque's boot screen, and the installer ("Install Cannux", from [cannux-installer](https://github.com/cannux/cannux-installer)). |
+| **desktop** | The same, plus the GNOME desktop with a taskbar (decision 0002), NetworkManager, Firefox ESR and Chromium with privacy defaults, printing, Bluetooth, firmware for common hardware, Tuque's boot screen, and the installer ("Install Cannux", from [cannux-installer](https://github.com/cannux/cannux-installer)). Its boot menu offers "Try Cannux" and "Install Cannux", which opens the installer as soon as the desktop appears. |
 
 Each variant is described in [`variants/`](variants/README.md).
 
@@ -64,7 +64,7 @@ That builds the minimal variant. For another one, add `VARIANT=desktop` to each 
 | `auto/config` | The live-build configuration: Debian 13, amd64, packages from `deb.debian.org` |
 | `config/package-lists/` | The packages every variant has |
 | `variants/` | What each variant adds: its packages (see `variants/README.md`) |
-| `config/hooks/` | Small setup steps run inside the image (locales, the boot check) |
+| `config/hooks/` | Small setup steps: inside the image (`*.hook.chroot`: locales, networking, the boot screen, the boot check), and on the finished boot medium (`*.hook.binary`: the desktop image's Try and Install boot entries) |
 | `packages/sources` | Cannux's own packages, each pinned to an exact commit of its repository |
 | `scripts/build-packages.sh` | Builds those packages from source for the image |
 | `scripts/brand-bootloaders.sh` | Gives the boot menus (BIOS and UEFI) the Cannux background from `cannux-artwork` |
@@ -110,7 +110,7 @@ Toute la logique de compilation se trouve dans des scripts simples. Les fichiers
 
 #### Utilisation
 
-Ouvrez la plus récente exécution réussie de [**Build ISO**](https://github.com/cannux/cannux-live/actions/workflows/build.yml) et téléchargez un artefact `cannux-minimal-…-amd64` ou `cannux-desktop-…-amd64`. Chacun contient l'image ISO, sa nomenclature logicielle (`.sbom.cdx.json`, CycloneDX) et `SHA256SUMS`. Les artefacts sont conservés 14 jours. Les deux images démarrent en anglais (le français est disponible), avec l'utilisateur `cannux` : la minimale sur une console texte, celle de bureau sur le bureau GNOME. La variante **minimal** est le système de base de Cannux, avec systemd-networkd et les messages de démarrage à l'écran. La variante **desktop** y ajoute le bureau GNOME avec une barre des tâches (décision 0002), NetworkManager, Firefox ESR et Chromium avec des réglages de confidentialité, l'impression, le Bluetooth, les micrologiciels du matériel courant, l'écran de démarrage de Tuque et l'installateur (« Installer Cannux », de [cannux-installer](https://github.com/cannux/cannux-installer)). Chaque variante est décrite dans [`variants/`](variants/README.md).
+Ouvrez la plus récente exécution réussie de [**Build ISO**](https://github.com/cannux/cannux-live/actions/workflows/build.yml) et téléchargez un artefact `cannux-minimal-…-amd64` ou `cannux-desktop-…-amd64`. Chacun contient l'image ISO, sa nomenclature logicielle (`.sbom.cdx.json`, CycloneDX) et `SHA256SUMS`. Les artefacts sont conservés 14 jours. Les deux images démarrent en anglais (le français est disponible), avec l'utilisateur `cannux` : la minimale sur une console texte, celle de bureau sur le bureau GNOME. La variante **minimal** est le système de base de Cannux, avec systemd-networkd et les messages de démarrage à l'écran. La variante **desktop** y ajoute le bureau GNOME avec une barre des tâches (décision 0002), NetworkManager, Firefox ESR et Chromium avec des réglages de confidentialité, l'impression, le Bluetooth, les micrologiciels du matériel courant, l'écran de démarrage de Tuque et l'installateur (« Installer Cannux », de [cannux-installer](https://github.com/cannux/cannux-installer)); son menu de démarrage propose « Essayer Cannux » et « Installer Cannux », qui ouvre l'installateur dès que le bureau apparaît. Chaque variante est décrite dans [`variants/`](variants/README.md).
 
 **Ce que sont les images de test, et ce qu'elles ne sont pas :**
 

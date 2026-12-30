@@ -1,0 +1,96 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The desktop image's boot menus: "Try Cannux" (the live session, the default) and "Install
+# Cannux", which starts the same live session with cannux.install on the kernel command line, so
+# the installer opens as soon as the desktop appears (calamares-settings-cannux's
+# install-cannux-on-request). live-build writes one "Live system" entry per menu; this copies it.
+#
+# It runs after live-build has written the boot menus, in the binary/ folder: GRUB's
+# (boot/grub/grub.cfg, used on EFI computers) and syslinux's (isolinux/live.cfg, BIOS). If a menu
+# doesn't have the entry this expects, it stops the build rather than ship an image without the
+# Install entry. The minimal image has no installer, so it is left alone.
+import pathlib
+import re
+import sys
+
+TRY = "Try Cannux / Essayer Cannux"
+INSTALL = "Install Cannux / Installer Cannux"
+PARAM = "cannux.install"
+
+here = pathlib.Path.cwd()
+binary = here if (here / "live").is_dir() else here / "binary"
+top = binary.parent
+
+
+def fail(message):
+    sys.exit(f"0700-cannux-boot-menu: {message}")
+
+
+variant_file = top / "config/includes.chroot/usr/lib/cannux/image-variant"
+variant = variant_file.read_text().strip() if variant_file.exists() else ""
+if not variant.startswith("desktop"):
+    print(f"0700-cannux-boot-menu: the {variant or 'unknown'} image has no installer, menus unchanged")
+    sys.exit(0)
+
+
+def grub(path):
+    """menuentry "Live system (amd64)" --hotkey=l { linux ...; initrd ... }"""
+    text = path.read_text()
+    entry = re.compile(r'menuentry "Live system[^"]*?"(?P<opts>[^{\n]*)\{(?P<body>.*?)\n\}', re.S)
+    for match in entry.finditer(text):
+        if "fail-safe" in match.group(0) or "failsafe" in match.group(0):
+            continue
+        body = match.group("body")
+        if not re.search(r"^\s*linux\s", body, re.M):
+            continue
+        opts = re.sub(r"\s*--hotkey=\S+", "", match.group("opts")).rstrip()
+        try_entry = f'menuentry "{TRY}"{opts} --hotkey=t {{{body}\n}}'
+        install_body = re.sub(r"^(\s*linux\s.*)$", rf"\1 {PARAM}", body, count=1, flags=re.M)
+        install_entry = f'menuentry "{INSTALL}"{opts} --hotkey=i {{{install_body}\n}}'
+        path.write_text(text[:match.start()] + try_entry + "\n" + install_entry + text[match.end():])
+        return True
+    return False
+
+
+def syslinux(path):
+    """label live-amd64 / menu label ^Live system (amd64) / menu default / linux / initrd / append"""
+    text = path.read_text()
+    block = re.compile(r"^label (?P<name>live-\S+)\n(?P<body>(?:[ \t]+.*\n?)+)", re.M)
+    for match in block.finditer(text):
+        body = match.group("body")
+        if "failsafe" in match.group("name") or "fail-safe" in body:
+            continue
+        if not re.search(r"^\s*append\s", body, re.M):
+            continue
+        try_body = re.sub(r"^(\s*menu label\s+).*$", rf"\1^{TRY}", body, count=1, flags=re.M)
+        install_body = re.sub(r"^(\s*menu label\s+).*$", rf"\1^{INSTALL}", body, count=1, flags=re.M)
+        install_body = re.sub(r"^\s*menu default\s*\n", "", install_body, flags=re.M)
+        install_body = re.sub(r"^(\s*append\s.*)$", rf"\1 {PARAM}", install_body, count=1, flags=re.M)
+        if not install_body.endswith("\n"):
+            install_body += "\n"
+        name = match.group("name")
+        new = f"label {name}\n{try_body}" + ("" if try_body.endswith("\n") else "\n")
+        new += f"\nlabel {name}-install\n{install_body}"
+        path.write_text(text[:match.start()] + new + text[match.end():])
+        return True
+    return False
+
+
+menus = [
+    (binary / "boot/grub/grub.cfg", grub),
+    (binary / "isolinux/live.cfg", syslinux),
+]
+for path, edit in menus:
+    if not path.exists():
+        fail(f"{path.relative_to(top)} is missing; has live-build's layout changed?")
+    if not edit(path):
+        fail(f"no \"Live system\" entry found in {path.relative_to(top)}; has live-build's template changed?")
+    if INSTALL not in path.read_text():
+        fail(f"the Install entry wasn't written to {path.relative_to(top)}")
+    print(f"0700-cannux-boot-menu: added Try and Install entries to {path.relative_to(top)}")
+
+# GRUB's loopback.cfg, used when the ISO is booted from a file on another disk, has the same entry.
+loopback = binary / "boot/grub/loopback.cfg"
+if loopback.exists() and grub(loopback):
+    print(f"0700-cannux-boot-menu: added Try and Install entries to {loopback.relative_to(top)}")

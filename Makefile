@@ -36,7 +36,7 @@ config:
 	@# live-build silently ignores auto/* scripts that aren't executable and falls back to its
 	@# defaults (Debian testing), so restore the bits (checkouts on Windows often lose them)
 	@# and refuse to build if the Cannux configuration didn't take effect.
-	chmod +x auto/config auto/build auto/clean config/hooks/normal/*.hook.chroot scripts/*.sh scripts/*.py config/includes.chroot/usr/lib/cannux/boot-check
+	chmod +x auto/config auto/build auto/clean config/hooks/normal/*.hook.chroot config/hooks/normal/*.hook.binary scripts/*.sh scripts/*.py config/includes.chroot/usr/lib/cannux/boot-check
 	@# live-build keeps the system it built last time; building another variant on top of it would
 	@# mix the two.
 	@if [ -f .build/cannux-variant ] && [ "$$(cat .build/cannux-variant)" != "$(VARIANT)" ]; then \

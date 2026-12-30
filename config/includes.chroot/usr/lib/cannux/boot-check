@@ -166,6 +166,16 @@ if [ "$is_desktop" = true ]; then
     [ -x /usr/lib/cannux-installer/install-cannux ] || fail "the installer's launcher is missing or not executable"
     [ -f /usr/share/applications/install-cannux.desktop ] || fail "\"Install Cannux\" is missing from the menu"
     [ -f /etc/calamares/settings.conf ] || fail "the installer's settings (/etc/calamares/settings.conf) are missing"
+    # "Try Cannux" and "Install Cannux" in both boot menus (0700-cannux-boot-menu), and the autostart
+    # entry that opens the installer when the second was chosen.
+    for menu in /run/live/medium/boot/grub/grub.cfg /run/live/medium/isolinux/live.cfg; do
+        [ ! -f "$menu" ] && continue
+        { grep -q "Install Cannux / Installer Cannux" "$menu" && grep -q "cannux.install" "$menu"; } \
+            || fail "$menu has no \"Install Cannux\" entry"
+        grep -q "Try Cannux / Essayer Cannux" "$menu" || fail "$menu has no \"Try Cannux\" entry"
+    done
+    [ -f /etc/xdg/autostart/install-cannux-on-request.desktop ] \
+        || fail "the installer won't open when \"Install Cannux\" is chosen at boot (autostart entry missing)"
     for pkg in grub-efi-amd64 grub-efi-amd64-signed shim-signed grub-pc; do
         # Packages are filed under their source package's folder (grub-pc in pool/main/g/grub2).
         [ -n "$(find /run/live/medium/pool -name "${pkg}_*.deb" 2>/dev/null | head -n 1)" ] \
@@ -189,12 +199,19 @@ if [ "$is_desktop" = true ]; then
         case "$extensions" in *"'$uuid'"*) ;; *) fail "GNOME extension $uuid is not enabled by default: $extensions" ;; esac
         [ -f "/usr/share/gnome-shell/extensions/$uuid/metadata.json" ] || fail "GNOME extension $uuid is not installed"
     done
-    # Dash to Panel announces an update whenever its version differs from this setting
-    # (cannux-defaults sets it to Debian's version), so a mismatch means a pop-up at every login.
-    dtp_meta=/usr/share/gnome-shell/extensions/dash-to-panel@jderose9.github.com/metadata.json
-    dtp_version=$(grep -o '"version": *[0-9]*' "$dtp_meta" 2>/dev/null | grep -o '[0-9]*$')
-    { [ -n "$dtp_version" ] && [ "$(gs org.gnome.shell.extensions.dash-to-panel extension-version)" = "$dtp_version" ]; } \
-        || fail "Dash to Panel would announce an update: extension-version is '$(gs org.gnome.shell.extensions.dash-to-panel extension-version)', its metadata says '$dtp_version'"
+    # Dash to Panel announces an update whenever its version differs from this setting. The
+    # extension reads its settings from its own schema folder when it has one, and Cannux sets the
+    # value as a system-wide dconf default (cannux-defaults), so read it the same way: through dconf,
+    # with root's empty user database, from the extension's schemas.
+    dtp_dir=/usr/share/gnome-shell/extensions/dash-to-panel@jderose9.github.com
+    dtp_version=$(grep -o '"version": *[0-9]*' "$dtp_dir/metadata.json" 2>/dev/null | grep -o '[0-9]*$')
+    if [ -f "$dtp_dir/schemas/gschemas.compiled" ]; then
+        dtp_setting=$(gsettings --schemadir "$dtp_dir/schemas" get org.gnome.shell.extensions.dash-to-panel extension-version 2>&1)
+    else
+        dtp_setting=$(gsettings get org.gnome.shell.extensions.dash-to-panel extension-version 2>&1)
+    fi
+    { [ -n "$dtp_version" ] && [ "$dtp_setting" = "$dtp_version" ]; } \
+        || fail "Dash to Panel would announce an update: extension-version is '$dtp_setting', its metadata says '$dtp_version'"
     # In the live session, the installer's settings put "Install Cannux" first.
     case $(gs org.gnome.shell favorite-apps) in
         "['install-cannux.desktop', "*) ;;
