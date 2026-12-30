@@ -246,9 +246,21 @@ if [ "$is_desktop" = true ]; then
     [ "$(plymouth-set-default-theme 2>/dev/null)" = cannux ] || fail "the Plymouth theme is not cannux"
     initrd=/run/live/medium/live/initrd.img
     if [ -f "$initrd" ]; then
-        lsinitramfs "$initrd" | grep -q 'usr/share/plymouth/themes/cannux/cannux.plymouth' \
+        initramfs=$(lsinitramfs "$initrd")
+        echo "$initramfs" | grep -q 'usr/share/plymouth/themes/cannux/cannux.plymouth' \
             || fail "the Cannux Plymouth theme is not in the initramfs"
+        # Plymouth needs its text plugin to draw the passphrase prompt of an encrypted disk.
+        echo "$initramfs" | grep -q 'plymouth/label' \
+            || fail "Plymouth's text plugin is not in the initramfs, so a passphrase prompt would be invisible"
     fi
+    # The passphrase prompt must outlive the function that draws it (cannux-artwork 0.2.6).
+    grep -q 'global.prompt_sprite' /usr/share/plymouth/themes/cannux/cannux.script \
+        || fail "the Plymouth theme's passphrase prompt is held in a local variable, so it isn't shown"
+    # Cannux's logos on the login screen, and Tuque among the account pictures.
+    [ "$(readlink -f /usr/share/images/vendor-logos)" = /usr/share/desktop-base/cannux-logos ] \
+        || fail "the vendor logos are not Cannux's: $(readlink -f /usr/share/images/vendor-logos)"
+    [ -f /usr/share/images/vendor-logos/logo-text-version-64.png ] || fail "the login screen's logo is missing"
+    [ -f /usr/share/pixmaps/faces/cannux-tuque.png ] || fail "Tuque's account picture is missing"
 fi
 # Without the system bus, systemctl, localectl and other tools fail for normal users.
 [ -S /run/dbus/system_bus_socket ] || fail "the system D-Bus is not running"
