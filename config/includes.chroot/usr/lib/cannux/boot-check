@@ -272,6 +272,11 @@ if [ "$is_desktop" = true ]; then
         initramfs=$(lsinitramfs "$initrd")
         echo "$initramfs" | grep -q 'usr/share/plymouth/themes/cannux/cannux.plymouth' \
             || fail "the Cannux Plymouth theme is not in the initramfs"
+        # Early microcode for both vendors, whatever processor built the image (0450-cannux-microcode).
+        for vendor in AuthenticAMD GenuineIntel; do
+            echo "$initramfs" | grep -q "kernel/x86/microcode/$vendor.bin" \
+                || fail "the initramfs has no $vendor microcode"
+        done
         # Plymouth needs its text plugin to draw the passphrase prompt of an encrypted disk.
         echo "$initramfs" | grep -q 'plymouth/label' \
             || fail "Plymouth's text plugin is not in the initramfs, so a passphrase prompt would be invisible"

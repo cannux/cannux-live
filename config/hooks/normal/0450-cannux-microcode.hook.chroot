@@ -1,0 +1,24 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Early CPU microcode for both vendors in the desktop image's initramfs (decision 0009).
+#
+# amd64-microcode's initramfs hook, left on "auto", adds AMD's microcode only when the machine
+# running it has an AMD processor. In an image build, that's the build machine, not the computer
+# the image will start on: CI's machines are Intel, so its images had no AMD microcode, and a build
+# on an AMD machine gave a different image. "early" always adds it, as intel-microcode already
+# does for Intel's. 0500-cannux-boot-screen, which runs next, rebuilds the initramfs.
+#
+# Installed systems keep the setting: their initramfs then also carries both vendors' microcode,
+# which adds a little to its size and nothing else.
+set -e
+
+conf=/etc/default/amd64-microcode
+[ -f "$conf" ] || exit 0
+
+if grep -q '^AMD64UCODE_INITRAMFS=' "$conf"; then
+    sed -i 's/^AMD64UCODE_INITRAMFS=.*/AMD64UCODE_INITRAMFS=early/' "$conf"
+else
+    printf '\n# Cannux: always add AMD microcode, whatever processor builds the image.\nAMD64UCODE_INITRAMFS=early\n' >> "$conf"
+fi
+echo "I: amd64-microcode: AMD64UCODE_INITRAMFS=early"
