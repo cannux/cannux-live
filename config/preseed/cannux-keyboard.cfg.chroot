@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The keyboard settings recorded in the image, given here so keyboard-configuration doesn't work
+# them out during the build. Left to itself, it takes hints from the machine running it, which in
+# an image build is the build machine: CI's builds recorded these answers, a build on another
+# machine recorded none, and the images differed. These are the live session's settings
+# (keyboard-layouts=us, in auto/config); the installer sets the installed system's keyboard.
+keyboard-configuration keyboard-configuration/xkb-keymap select us
+keyboard-configuration keyboard-configuration/layoutcode string us
+keyboard-configuration keyboard-configuration/layout select English (US)
+keyboard-configuration keyboard-configuration/variant select English (US)
+keyboard-configuration keyboard-configuration/variantcode string
+keyboard-configuration keyboard-configuration/model select Generic 105-key PC
+keyboard-configuration keyboard-configuration/modelcode string pc105
+keyboard-configuration keyboard-configuration/optionscode string
+keyboard-configuration keyboard-configuration/toggle select No toggling
+keyboard-configuration keyboard-configuration/switch select No temporary switch
+keyboard-configuration keyboard-configuration/compose select No compose key
+keyboard-configuration keyboard-configuration/altgr select The default for the keyboard layout
+keyboard-configuration keyboard-configuration/ctrl_alt_bksp boolean false
+keyboard-configuration keyboard-configuration/unsupported_config_layout boolean true
+keyboard-configuration keyboard-configuration/unsupported_config_options boolean true
+keyboard-configuration keyboard-configuration/unsupported_layout boolean true
+keyboard-configuration keyboard-configuration/unsupported_options boolean true

@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Removes traces of the machine that built the image. live-build copies the build machine's
+# Removes traces of the machine that built the image, and caches that depend on it. live-build copies the build machine's
 # /etc/resolv.conf into the image so packages can be downloaded, and systemd-resolved, when it is
 # installed, keeps a copy of it (/etc/.resolv.conf.systemd-resolved.bak) and writes its own under
 # /run. Both held the build machine's DNS settings: GitHub's on CI, your own network's elsewhere,
@@ -11,3 +11,8 @@ set -e
 
 rm -f /etc/.resolv.conf.systemd-resolved.bak
 rm -rf /run/systemd/resolve
+
+# The software catalogue's cache (AppStream, used by GNOME Software), built during the build from
+# files read in the order the build machine's disk lists them, so it differed between machines.
+# It is only a cache: it's rebuilt when it's needed.
+rm -f /var/cache/swcatalog/cache/*.xb
