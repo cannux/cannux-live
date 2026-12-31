@@ -96,6 +96,10 @@ checksums:
 
 clean:
 	lb clean
+	# live-build keeps the bootstrapped base system in cache/bootstrap and reuses it, with that
+	# first build's details (BUILD_ID in /etc/os-release), so a reused folder built a different
+	# image from a fresh one. Start each build from a fresh bootstrap; downloaded packages stay.
+	rm -rf cache/bootstrap
 	rm -f SHA256SUMS *.sbom.cdx.json config/packages.chroot/*.deb
 	rm -rf config/bootloaders
 	rm -f config/package-lists/variant.list.chroot config/package-lists/variant-*.list.binary config/includes.chroot/usr/lib/cannux/image-variant .build/cannux-variant

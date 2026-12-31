@@ -32,10 +32,6 @@ case "$CANNUX_VARIANT" in
   *) splash="" ;;
 esac
 
-# --cache-stages none: always bootstrap afresh. live-build can keep the bootstrapped base system and
-# reuse it in later builds in the same folder, but it then keeps that first build's details too
-# (BUILD_ID in /etc/os-release), so a reused folder, such as cannux-builder's, built a different
-# image from CI's. Downloaded packages are still cached.
 lb config noauto \
   --mode debian \
   --distribution trixie \
@@ -49,7 +45,6 @@ lb config noauto \
   --security true \
   --updates true \
   --apt-recommends false \
-  --cache-stages none \
   --binary-image iso-hybrid \
   --bootloaders "syslinux,grub-efi" \
   --uefi-secure-boot enable \

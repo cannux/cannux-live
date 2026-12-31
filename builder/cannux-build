@@ -94,6 +94,9 @@ for v in $editions; do
     [ ! -f Makefile ] || VARIANT=$v make -s clean || true
     git checkout -q --force --detach "$commit"
     git clean -q -fdx -e /cache/
+    # Keep the downloaded packages, but bootstrap afresh: a reused bootstrap keeps the first
+    # build's details (BUILD_ID in /etc/os-release), and the image would differ from CI's.
+    rm -rf cache/bootstrap
     echo "commit $(git log -1 --format='%h %s')"
 
     export VARIANT=$v
