@@ -8,4 +8,4 @@
 base-files    https://github.com/cannux/cannux-base-files.git     2402ee137d874ceef3935de3cbdd22044738624f
 cannux-defaults https://github.com/cannux/cannux-defaults.git     29211019f9348c99ee4bc2b5c02a52d875e90e20
 cannux-artwork https://github.com/cannux/cannux-artwork.git       908ab335822031ff5fcd669cce07a77e1beda1f2
-cannux-installer https://github.com/cannux/cannux-installer.git   e0dfdc9cbf54a80211e5415e8bf1bae952c8fa52
+cannux-installer https://github.com/cannux/cannux-installer.git   d9181fbc2685bfd877efeb66ce56b6bee5f6bd55

@@ -160,7 +160,7 @@ fi
 # the boot loader packages in the live medium's own package archive, so installing works without
 # a network.
 if [ "$is_desktop" = true ]; then
-    for pkg in calamares calamares-settings-cannux pkexec x11-xserver-utils; do
+    for pkg in calamares calamares-settings-cannux pkexec x11-xserver-utils dosfstools btrfs-progs xfsprogs; do
         installed "$pkg" || fail "$pkg, for the installer, is not installed"
     done
     [ -x /usr/lib/cannux-installer/install-cannux ] || fail "the installer's launcher is missing or not executable"
