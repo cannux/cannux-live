@@ -73,6 +73,11 @@ packages:
 # Boot menus with the Cannux background from cannux-artwork (needs the packages built first).
 bootloaders: packages
 	sh scripts/brand-bootloaders.sh
+	@# The boot loader files are copied from live-build's install on the build machine, with that
+	@# install's dates, which live-build only brings back to SOURCE_DATE_EPOCH when they're newer.
+	@# On a machine where live-build was installed before the commit (such as cannux-builder's
+	@# image), folders like boot/grub/live-theme kept the older date and the ISO differed from CI's.
+	find config/bootloaders -exec touch -h -d "@$(SOURCE_DATE_EPOCH)" {} +
 
 build: config packages bootloaders
 	lb build
