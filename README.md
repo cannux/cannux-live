@@ -72,6 +72,7 @@ That builds the minimal variant. For another one, add `VARIANT=desktop` to each 
 | `scripts/boot-test.sh` | Boots the ISO in QEMU and waits for the system to report it's up |
 | `scripts/sbom.py` | Writes the CycloneDX SBOM from the image's package list |
 | `scripts/reproducibility-check.sh` | Builds twice and checks both ISOs are identical |
+| `scripts/compare-isos.sh` | Compares two ISOs and, if they differ, reports where: bytes, files, dates, and file by file inside the system |
 | `builder/` | A container that builds images on your own server, such as Unraid (see `builder/README.md`) |
 
 ### Cannux packages
@@ -82,6 +83,7 @@ That builds the minimal variant. For another one, add `VARIANT=desktop` to each 
 
 - **Build ISO** runs on every push and pull request, once per variant: build, SBOM, checksums, then two QEMU boot tests. The first loads the kernel directly; the second boots the ISO through UEFI firmware with Secure Boot enforced and Microsoft's keys enrolled, as on most PCs, so shim, GRUB and the kernel must all be properly signed (`make test-secure-boot`, needs the `ovmf` package). The boot test starts the image's own kernel and initrd directly with a serial console, and passes when the system writes `CANNUX-BOOT-OK` once fully started. It does not yet test the boot menu.
 - **Reproducibility** runs weekly and on demand, once per variant: two clean builds of the same commit, compared byte for byte. Builds fetch packages from the live Debian mirror, so the two builds run back to back.
+- **Cross-machine reproducibility** runs on demand, once per variant: the same commit built at the same time on two deliberately different setups, then compared. One is like CI's build; the other uses cannux-builder's published image and its entry point, in an aged checkout with a stale bootstrap, another time zone, language, host name and umask, and optionally shuffled folder listings. The Reproducibility check can't catch something the build machine leaks into the image, since it leaks the same way into both builds; this one can. If the ISOs differ, its report shows where. To compare a CI build with your own, run `scripts/compare-isos.sh ci.iso local.iso` (needs `xorriso` and `squashfs-tools`).
 
 ## Contributing
 
@@ -133,7 +135,7 @@ Cela compile la variante minimale. Pour une autre, ajoutez `VARIANT=desktop` à 
 
 [`builder/`](builder/README.md) est un conteneur qui compile les images sur votre propre serveur, comme Unraid, de la même façon que la CI : appuyez sur Start, et il compile l'édition et la validation choisies, teste l'image au démarrage, copie l'ISO là où une machine virtuelle de test peut la démarrer, puis s'arrête. Il est publié sous le nom `ghcr.io/cannux/cannux-builder`, avec un modèle pour Unraid. Voyez [`builder/README.md`](builder/README.md#cannux-builder-1) pour l'installer.
 
-**Vérifications :** le flux **Build ISO** s'exécute à chaque envoi et demande de tirage, pour chaque variante (il démarre aussi l'image avec le démarrage sécurisé, Secure Boot, imposé, comme sur la plupart des PC : `make test-secure-boot`) : compilation, nomenclature, sommes de contrôle, puis test de démarrage dans QEMU. Le flux **Reproducibility** s'exécute chaque semaine et sur demande, pour chaque variante : deux compilations propres du même commit, comparées octet par octet.
+**Vérifications :** le flux **Build ISO** s'exécute à chaque envoi et demande de tirage, pour chaque variante (il démarre aussi l'image avec le démarrage sécurisé, Secure Boot, imposé, comme sur la plupart des PC : `make test-secure-boot`) : compilation, nomenclature, sommes de contrôle, puis test de démarrage dans QEMU. Le flux **Reproducibility** s'exécute chaque semaine et sur demande, pour chaque variante : deux compilations propres du même commit, comparées octet par octet. Le flux **Cross-machine reproducibility** s'exécute sur demande, pour chaque variante : le même commit compilé en même temps sur deux environnements volontairement différents (l'un comme la CI, l'autre avec l'image publiée de cannux-builder, une copie de travail vieillie, un autre fuseau horaire, une autre langue, un autre nom d'hôte et un autre umask), puis comparé. Il détecte ce que la machine de compilation laisse passer dans l'image, ce que l'autre vérification ne peut pas voir. Pour comparer une image de la CI avec la vôtre : `scripts/compare-isos.sh ci.iso locale.iso` (nécessite `xorriso` et `squashfs-tools`).
 
 #### Contribuer
 

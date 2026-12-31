@@ -1,0 +1,217 @@
+# Builds the same commit on two deliberately different setups, at the same time, and checks the
+# ISOs are bit-for-bit identical. The Reproducibility workflow builds twice on identical machines,
+# so anything the build machine leaks into the image leaks the same way into both and goes
+# unnoticed; seven such leaks were only found by comparing CI's images with cannux-builder's.
+#
+#   A: like CI's build job. A fresh Debian container, build tools installed during the job, a fresh
+#      clone, UTC, the default umask.
+#   B: like a build on your own server. cannux-builder's published image (build tools installed
+#      when the image was made, often weeks earlier) and its own entry point, building in a
+#      checkout of an older commit whose files are dated months back, with a stale bootstrap left
+#      behind, another time zone, language, host name and umask. Optionally the build folder lists
+#      its entries in a shuffled order (disorderfs).
+#
+# Neither can vary the build machine's processor (AMD or Intel) or its keyboard; GitHub hands out
+# both kinds of processor, and builds on real hardware (cannux-builder) cover the rest.
+# If the ISOs differ, the report (scripts/compare-isos.sh) shows where.
+name: Cross-machine reproducibility
+
+on:
+  workflow_dispatch:
+    inputs:
+      shuffle:
+        description: "B: shuffle the order of folder listings (disorderfs; experimental)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-a:
+    name: A, fresh CI setup (${{ matrix.variant }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [minimal, desktop]
+    env:
+      VARIANT: ${{ matrix.variant }}
+    container:
+      image: debian:trixie
+      options: --privileged
+    steps:
+      - name: Install build tools
+        run: |
+          # Source packages too: scripts/build-packages.sh installs each Cannux package's build dependencies.
+          sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            live-build apt-utils xorriso python3 make git ca-certificates dpkg-dev librsvg2-bin
+          # GitHub's runners have no IPv6; see build.yml.
+          echo 'prefer-family = IPv4' >> /etc/wgetrc
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # The same version as build.yml and cannux-builder.
+      - name: Set the version
+        run: echo "CANNUX_VERSION=$(cat RELEASE)-dev+git$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: make build
+
+      - name: Upload the image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: iso-a-${{ matrix.variant }}
+          path: "*.hybrid.iso"
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Upload the log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: log-a-${{ matrix.variant }}
+          path: build.log
+          if-no-files-found: ignore
+
+  build-b:
+    name: B, aged builder setup (${{ matrix.variant }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [minimal, desktop]
+    container:
+      image: ghcr.io/cannux/cannux-builder:latest
+      options: --privileged --hostname cannux-elsewhere
+    env:
+      VARIANT: ${{ matrix.variant }}
+      SHUFFLE: ${{ inputs.shuffle }}
+      # Settings that differ from A's. The Makefile pins the time zone and language for the build
+      # itself; these check that nothing escapes the pinning.
+      TZ: America/Toronto
+      LANG: fr_CA.UTF-8
+      LANGUAGE: fr_CA:fr
+    steps:
+      # A build folder like one cannux-builder has used before: a checkout of an older commit, its
+      # files dated months back (later checkouts only re-date the files that change), and a stale
+      # bootstrap from an earlier build.
+      - name: Age the build folder
+        run: |
+          umask 0002
+          RAW=$RUNNER_TEMP/build-raw
+          OUT=$RUNNER_TEMP/out
+          printf 'RAW=%s\nOUT=%s\n' "$RAW" "$OUT" >> "$GITHUB_ENV"
+          echo 'prefer-family = IPv4' >> /etc/wgetrc
+          mkdir -p "$RAW/work" "$OUT"
+          git clone -q "https://github.com/${{ github.repository }}.git" "$RAW/work/$VARIANT"
+          cd "$RAW/work/$VARIANT"
+          git checkout -q --detach "${{ github.sha }}~10" 2>/dev/null || git checkout -q --detach "$(git rev-list --max-parents=0 HEAD | head -n 1)"
+          echo "starting from $(git log -1 --format='%h %s')"
+          find . -path ./.git -prune -o -exec touch -h -d 2025-06-01 {} +
+          mkdir -p cache/bootstrap/etc
+          echo 'BUILD_ID="stale-bootstrap"' > cache/bootstrap/etc/os-release
+
+      - name: Shuffle folder listings
+        run: |
+          if [ "$SHUFFLE" = true ]; then
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends disorderfs >/dev/null
+            mkdir -p "$RUNNER_TEMP/build"
+            disorderfs --shuffle-dirents=yes --multi-user=yes -o dev,suid "$RAW" "$RUNNER_TEMP/build"
+            echo "CANNUX_BUILD_DIR=$RUNNER_TEMP/build" >> "$GITHUB_ENV"
+          else
+            echo "CANNUX_BUILD_DIR=$RAW" >> "$GITHUB_ENV"
+          fi
+
+      # cannux-builder's own entry point, as on a server.
+      - name: Build
+        run: |
+          umask 0002
+          EDITION="$VARIANT" REF="${{ github.sha }}" REPO="https://github.com/${{ github.repository }}.git" \
+            BOOT_TEST=false KEEP_ISOS=0 CANNUX_OUT_DIR="$OUT" cannux-build
+
+      - name: Upload the image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: iso-b-${{ matrix.variant }}
+          path: ${{ runner.temp }}/out/cannux-${{ matrix.variant }}-????????????.iso
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Upload the logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: log-b-${{ matrix.variant }}
+          path: |
+            ${{ runner.temp }}/build-raw/logs/
+            ${{ runner.temp }}/build-raw/work/${{ matrix.variant }}/build.log
+          if-no-files-found: ignore
+
+  compare:
+    name: compare (${{ matrix.variant }})
+    needs: [build-a, build-b]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [minimal, desktop]
+    container:
+      image: debian:trixie
+    steps:
+      - name: Install comparison tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends xorriso squashfs-tools diffoscope-minimal ca-certificates
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: iso-a-${{ matrix.variant }}
+          path: ${{ runner.temp }}/a
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: iso-b-${{ matrix.variant }}
+          path: ${{ runner.temp }}/b
+
+      - name: Compare
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/report"
+          sh scripts/compare-isos.sh "$RUNNER_TEMP"/a/*.iso "$RUNNER_TEMP"/b/*.iso "$RUNNER_TEMP/work" \
+            | tee "$RUNNER_TEMP/report/report.txt"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### ${{ matrix.variant }}"
+            echo '```'
+            head -n 60 "$RUNNER_TEMP/report/report.txt" 2>/dev/null || echo "no report"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: cross-machine-report-${{ matrix.variant }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/report/report.txt
+            ${{ runner.temp }}/work/diffoscope.txt
+            ${{ runner.temp }}/work/changed
+            ${{ runner.temp }}/work/meta1
+            ${{ runner.temp }}/work/meta2
+            ${{ runner.temp }}/work/iso1.ls
+            ${{ runner.temp }}/work/iso2.ls
+          if-no-files-found: ignore

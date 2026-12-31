@@ -57,6 +57,9 @@ config:
 	@# The files copied into the image keep their dates, and the build only pulls dates newer than
 	@# SOURCE_DATE_EPOCH back to it, so an older checkout (such as cannux-builder's reused one)
 	@# gave them older dates than a fresh clone. Give them all the build's date.
+	@# Git keeps only the executable bit; the other permissions come from the umask of whoever
+	@# checked out, and would be copied into the image. Give them all the usual ones.
+	chmod -R u=rwX,go=rX config/includes.chroot
 	find config/includes.chroot -exec touch -h -d "@$(SOURCE_DATE_EPOCH)" {} +
 	lb config
 	mkdir -p .build && printf '%s\n' "$(VARIANT)" > .build/cannux-variant
@@ -77,6 +80,8 @@ bootloaders: packages
 	@# install's dates, which live-build only brings back to SOURCE_DATE_EPOCH when they're newer.
 	@# On a machine where live-build was installed before the commit (such as cannux-builder's
 	@# image), folders like boot/grub/live-theme kept the older date and the ISO differed from CI's.
+	@# The branded backgrounds are written with the build machine's umask; use the usual permissions.
+	chmod -R u=rwX,go=rX config/bootloaders
 	find config/bootloaders -exec touch -h -d "@$(SOURCE_DATE_EPOCH)" {} +
 
 build: config packages bootloaders
