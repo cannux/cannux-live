@@ -16,3 +16,23 @@ rm -rf /run/systemd/resolve
 # files read in the order the build machine's disk lists them, so it differed between machines.
 # It is only a cache: it's rebuilt when it's needed.
 rm -f /var/cache/swcatalog/cache/*.xb
+
+# keyboard-configuration's setup takes one of two paths depending on whether the computer has a
+# keyboard plugged in, which in an image build means the build machine (CI's virtual machine has
+# one, a headless server doesn't). The answers are the same either way
+# (config/preseed/cannux-keyboard.cfg.chroot), but one path also records the lists of choices
+# and the other marks the questions answered, so debconf's database differed between machines.
+# Put every keyboard question in the same state: answered, with no list of choices (debconf
+# fills the lists in again if the keyboard is ever reconfigured).
+if [ -n "$(debconf-show keyboard-configuration 2>/dev/null)" ]; then
+    questions="xkb-keymap layoutcode layout variant variantcode model modelcode optionscode toggle
+        switch compose altgr ctrl_alt_bksp unsupported_config_layout unsupported_config_options
+        unsupported_layout unsupported_options"
+    choices="xkb-keymap layout variant model toggle switch compose altgr"
+    {
+        for q in $questions; do echo "FSET keyboard-configuration/$q seen true"; done
+        for q in $choices; do echo "SUBST keyboard-configuration/$q CHOICES "; done
+    } | debconf-communicate keyboard-configuration >/dev/null
+fi
+# debconf keeps the previous state of its database as a backup, which would differ too.
+rm -f /var/cache/debconf/config.dat-old /var/cache/debconf/templates.dat-old
