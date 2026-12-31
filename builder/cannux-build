@@ -97,6 +97,11 @@ for v in $editions; do
     echo "commit $(git log -1 --format='%h %s')"
 
     export VARIANT=$v
+    # The same version as CI's builds (.github/workflows/build.yml), so the same commit gives the
+    # same image: the version is part of it (volume label, file names, release files).
+    CANNUX_VERSION="$(cat RELEASE)-dev+git$(git rev-parse --short=7 HEAD)"
+    export CANNUX_VERSION
+    echo "version $CANNUX_VERSION"
     low make build
     low make sbom checksums
     if [ "$BOOT_TEST" = true ] || [ "$SECURE_BOOT_TEST" = true ]; then low make test; fi
