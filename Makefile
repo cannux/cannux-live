@@ -54,6 +54,10 @@ config:
 	  [ ! -f "$$list" ] || cp "$$list" "config/package-lists/variant-$$(basename "$$list")"; \
 	done
 	printf '%s\n' "$(VARIANT)" > config/includes.chroot/usr/lib/cannux/image-variant
+	@# The files copied into the image keep their dates, and the build only pulls dates newer than
+	@# SOURCE_DATE_EPOCH back to it, so an older checkout (such as cannux-builder's reused one)
+	@# gave them older dates than a fresh clone. Give them all the build's date.
+	find config/includes.chroot -exec touch -h -d "@$(SOURCE_DATE_EPOCH)" {} +
 	lb config
 	mkdir -p .build && printf '%s\n' "$(VARIANT)" > .build/cannux-variant
 	@grep -Eq '^LB_DISTRIBUTION(_CHROOT)?="trixie"' config/bootstrap || { echo "error: lb config did not apply auto/config (distribution is not trixie)" >&2; exit 1; }

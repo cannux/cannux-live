@@ -51,6 +51,9 @@ fastfetch --pipe true --logo none --structure os 2>/dev/null | grep -q Cannux ||
 grep -q '"source": "/usr/share/cannux/ascii/logo.txt"' /etc/xdg/fastfetch/config.jsonc || fail "fastfetch is not set up to show the Cannux logo"
 [ -s /usr/share/cannux/ascii/logo.txt ] || fail "the Cannux logo for fastfetch is missing"
 grep -q '#########' /etc/issue || fail "the login banner is not in /etc/issue"
+# No trace of the build machine's DNS settings (config/hooks/normal/0950-cannux-cleanup).
+[ ! -e /etc/.resolv.conf.systemd-resolved.bak ] || fail "the image contains the build machine's resolv.conf (/etc/.resolv.conf.systemd-resolved.bak)"
+
 # Every program must resolve names through systemd-resolved, not only resolvectl.
 [ "$(readlink /etc/resolv.conf)" = ../run/systemd/resolve/stub-resolv.conf ] || fail "/etc/resolv.conf does not point to systemd-resolved"
 grep -q '^hosts:.*resolve' /etc/nsswitch.conf || fail "name lookups (nsswitch) do not use systemd-resolved"
