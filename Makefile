@@ -20,6 +20,13 @@ SOURCE_DATE_EPOCH ?= $(shell git log -1 --format=%ct 2>/dev/null || date +%s)
 VARIANT ?= minimal
 CANNUX_VARIANT := $(VARIANT)
 export CANNUX_VERSION SOURCE_DATE_EPOCH CANNUX_VARIANT
+# The same time zone and language for every build, wherever it runs. Dates written into the
+# image (live-build's BUILD_ID in /etc/os-release) and the order of sorted lists follow them: a
+# build on a machine set to Toronto time differed from CI's, in UTC, by that one line. Unraid, for
+# one, passes its own time zone to every container.
+TZ := UTC
+LC_ALL := C.UTF-8
+export TZ LC_ALL
 
 ifeq ($(wildcard variants/$(VARIANT)/packages.list.chroot),)
 $(error unknown VARIANT "$(VARIANT)": see variants/README.md)
