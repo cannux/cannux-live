@@ -246,6 +246,14 @@ if [ "$is_desktop" = true ]; then
         || fail "Chromium's usage statistics are not turned off"
     grep -qF '"DefaultSearchProviderName": "Qwant"' /etc/chromium/policies/recommended/cannux.json 2>/dev/null \
         || fail "Chromium's search engine is not Qwant"
+    # Debian's leftovers that cannux-desktop replaces or hides: Chromium's first-start home page,
+    # Firefox's "Debian packages" search engine, and desktop-base's wallpaper themes in Settings.
+    grep -qF '"homepage": "https://www.qwant.com/"' /etc/chromium/master_preferences 2>/dev/null \
+        || fail "Chromium's first-start home page is not Qwant"
+    grep -qF '"Debian packages"' "$ff" || fail "Firefox's policies don't remove the Debian packages search engine"
+    if ls /usr/share/gnome-background-properties/debian-*.xml >/dev/null 2>&1; then
+        fail "Debian's wallpaper themes are offered in Settings"
+    fi
     # Captive portals (decision 0010): NetworkManager checks its connectivity against Debian's server.
     grep -qx 'uri=http://network-test.debian.org/nm' /usr/lib/NetworkManager/conf.d/20-connectivity-debian.conf 2>/dev/null \
         || fail "NetworkManager's connectivity check is not set up"
