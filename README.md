@@ -48,6 +48,7 @@ On Debian 13, as root:
 
 ```sh
 apt install live-build apt-utils xorriso qemu-system-x86 ovmf python3 make git ca-certificates dpkg-dev librsvg2-bin
+export CANNUX_VERSION="$(cat RELEASE)-dev+git$(git rev-parse --short=7 HEAD)"   # the same version as CI's builds
 make build                          # about 10 to 20 minutes
 make sbom checksums
 make test                           # boots the ISO in QEMU
@@ -124,6 +125,7 @@ Pour compiler vous-même, sous Debian 13, en tant que root :
 
 ```sh
 apt install live-build apt-utils xorriso qemu-system-x86 ovmf python3 make git ca-certificates dpkg-dev librsvg2-bin
+export CANNUX_VERSION="$(cat RELEASE)-dev+git$(git rev-parse --short=7 HEAD)"   # la même version que les compilations de la CI
 make build                          # de 10 à 20 minutes environ
 make sbom checksums
 make test                           # démarre l'image dans QEMU
