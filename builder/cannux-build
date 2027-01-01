@@ -41,10 +41,11 @@ for v in BOOT_TEST SECURE_BOOT_TEST; do
 done
 { [ -d "$BUILD_DIR" ] && [ -d "$OUT_DIR" ]; } || die "$BUILD_DIR and $OUT_DIR must be mounted"
 
-# live-build needs device files and hard links, which Unraid's user shares (/mnt/user, a FUSE
-# filesystem) don't support: the build folder must be on a pool or disk path.
-case $(stat -f -c %T "$BUILD_DIR") in
-    fuse*) die "the build folder is on a user share (/mnt/user/...); map it to a pool path such as /mnt/cache/appdata/cannux-builder" ;;
+# live-build needs device files and hard links, which Unraid's user shares (/mnt/user, its shfs
+# FUSE filesystem) don't support: the build folder must be on a pool or disk path. Other FUSE
+# filesystems can work (the cross-machine check builds on disorderfs), so only shfs is refused.
+case $(findmnt -n -o FSTYPE -T "$BUILD_DIR" 2>/dev/null || stat -f -c %T "$BUILD_DIR") in
+    fuse.shfs|shfs) die "the build folder is on a user share (/mnt/user/...); map it to a pool path such as /mnt/cache/appdata/cannux-builder" ;;
 esac
 # ...and it needs to run privileged, to mount filesystems while it makes the image.
 probe=$(mktemp -d)
