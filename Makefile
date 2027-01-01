@@ -68,14 +68,15 @@ config:
 # Cannux's own packages, built from the commits pinned in packages/sources. live-build installs
 # everything in config/packages.chroot/ into the image, in place of Debian's version.
 packages:
-	sh scripts/build-packages.sh config/packages.chroot
+	@# The usual umask for the packages' files too, whoever builds (see auto/build).
+	umask 022 && sh scripts/build-packages.sh config/packages.chroot
 	@# The image's os-release (from base-files) must describe the release in the RELEASE file.
 	@v=$$(dpkg-deb --fsys-tarfile config/packages.chroot/base-files_*.deb | tar -xO ./usr/lib/os-release | sed -n 's/^VERSION_ID="\(.*\)"$$/\1/p'); \
 	  [ "$$v" = "$(RELEASE)" ] || { echo "error: base-files says VERSION_ID=$$v, but RELEASE is $(RELEASE)" >&2; exit 1; }
 
 # Boot menus with the Cannux background from cannux-artwork (needs the packages built first).
 bootloaders: packages
-	sh scripts/brand-bootloaders.sh
+	umask 022 && sh scripts/brand-bootloaders.sh
 	@# The boot loader files are copied from live-build's install on the build machine, with that
 	@# install's dates, which live-build only brings back to SOURCE_DATE_EPOCH when they're newer.
 	@# On a machine where live-build was installed before the commit (such as cannux-builder's

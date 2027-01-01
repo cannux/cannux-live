@@ -1,4 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -e
+# Files the build creates (in the image, and inside its initramfs) get their permissions from the
+# umask, so a build by someone whose umask is 0002 gave group-writable files and a different
+# image. Use the usual one, whoever builds.
+umask 022
 lb build noauto "${@}" 2>&1 | tee build.log
