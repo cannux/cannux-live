@@ -8,21 +8,26 @@
 #   B: like a build on your own server. cannux-builder's published image (build tools installed
 #      when the image was made, often weeks earlier) and its own entry point, building in a
 #      checkout of an older commit whose files are dated months back, with a stale bootstrap left
-#      behind, another time zone, language, host name and umask. Optionally the build folder lists
-#      its entries in a shuffled order (disorderfs).
+#      behind, another time zone, language, host name and umask, and a build folder that lists
+#      its entries in a shuffled order (disorderfs; can be turned off when run by hand).
 #
 # Neither can vary the build machine's processor (AMD or Intel) or its keyboard; GitHub hands out
 # both kinds of processor, and builds on real hardware (cannux-builder) cover the rest.
 # If the ISOs differ, the report (scripts/compare-isos.sh) shows where.
 name: Cross-machine reproducibility
 
+# Weekly, like the Reproducibility workflow, and on demand. Both run on Mondays: when one fails,
+# the other tells which kind of problem it is (a build that differs every time, or one that
+# depends on the machine).
 on:
+  schedule:
+    - cron: "23 9 * * 1"  # Mondays, 09:23 UTC, after the Reproducibility run
   workflow_dispatch:
     inputs:
       shuffle:
-        description: "B: shuffle the order of folder listings (disorderfs; experimental)"
+        description: "B: shuffle the order of folder listings (disorderfs)"
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -91,7 +96,8 @@ jobs:
       options: --privileged --hostname cannux-elsewhere
     env:
       VARIANT: ${{ matrix.variant }}
-      SHUFFLE: ${{ inputs.shuffle }}
+      # Scheduled runs have no inputs: shuffle then.
+      SHUFFLE: ${{ github.event_name == 'schedule' || inputs.shuffle }}
       # Settings that differ from A's. The Makefile pins the time zone and language for the build
       # itself; these check that nothing escapes the pinning.
       TZ: America/Toronto
