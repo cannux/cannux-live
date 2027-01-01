@@ -14,7 +14,8 @@ rm -rf /run/systemd/resolve
 
 # The software catalogue's cache (AppStream, used by GNOME Software), built during the build from
 # files read in the order the build machine's disk lists them, so it differed between machines.
-# It is only a cache: it's rebuilt when it's needed.
+# It is only a cache: it's rebuilt when it's needed. apt rebuilds it after the hooks, so
+# config/rootfs/excludes leaves it out of the image too.
 rm -f /var/cache/swcatalog/cache/*.xb
 
 # keyboard-configuration's setup takes one of two paths depending on whether the computer has a

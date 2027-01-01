@@ -5,3 +5,9 @@
 # apt's binary package cache records when it was built. live-build runs apt again after the
 # chroot hooks, so deleting it in a hook doesn't work. apt recreates it the next time it runs.
 var/cache/apt/*.bin
+#
+# The software catalogue's cache (AppStream, used by GNOME Software). apt's update, which
+# live-build runs after the hooks, rebuilds it, from files read in the order the build machine's
+# disk lists them, so it differs between machines; 0950-cannux-cleanup deleting it isn't enough.
+# It's only a cache: it's rebuilt when it's needed.
+var/cache/swcatalog/cache/*
